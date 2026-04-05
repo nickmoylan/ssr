@@ -1,0 +1,23 @@
+duty_coordinator:
+  organization: harbour
+  name: Duty coordinator
+  code: duty_coordinator
+  description: Leads the day and keeps the roster moving.
+  active: true
+  sort_order: 10
+
+sign_on_desk:
+  organization: harbour
+  name: Sign-on desk
+  code: sign_on_desk
+  description: Welcomes members and records arrivals.
+  active: true
+  sort_order: 20
+
+marshal:
+  organization: harbour
+  name: Marshal
+  code: marshal
+  description: Covers event operations on the ground.
+  active: true
+  sort_order: 30

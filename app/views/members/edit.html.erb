@@ -1,0 +1,8 @@
+<% page_title "Edit member" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Member register",
+  title: "Edit #{@member.name}",
+  description: "Keep the live record accurate so governance, communication, and rostering all reflect the same source of truth." %>
+
+<%= render "form", member: @member %>

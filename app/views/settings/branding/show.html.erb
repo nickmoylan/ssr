@@ -1,0 +1,51 @@
+<%= settings_shell(
+  active_tab: :branding,
+  title: "Branding",
+  description: "Keep the display labels and publication naming consistent anywhere the organisation presents itself.",
+  icon: :palette
+) do %>
+  <%= render "shared/form_errors", record: @branding_setting %>
+
+  <%= form_with model: @branding_setting, url: settings_branding_path, method: :patch, class: "space-y-6" do |form| %>
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Display labels</h2>
+        <p class="mt-1 text-sm text-slate-500">Use these values where the product needs a member-facing label instead of the full legal name.</p>
+      </div>
+      <div class="form-section-body space-y-5">
+        <div class="grid gap-5 md:grid-cols-2">
+          <div>
+            <%= form.label :display_label, class: "label" %>
+            <%= form.text_field :display_label, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :short_label, class: "label" %>
+            <%= form.text_field :short_label, class: form_field_classes %>
+          </div>
+        </div>
+        <div>
+          <%= form.label :publication_label, class: "label" %>
+          <%= form.text_field :publication_label, class: form_field_classes, required: true %>
+          <p class="hint">This label is used in the communications area and email copy.</p>
+        </div>
+      </div>
+      <div class="form-section-footer">
+        <%= form.submit "Save branding settings", class: "btn-primary" %>
+      </div>
+    </section>
+  <% end %>
+
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Preview</p>
+      <p class="table-subtitle">A simple check of the labels the rest of the app will now use.</p>
+    </div>
+    <div class="p-6">
+      <div class="subtle-panel px-5 py-5">
+        <p class="text-sm font-semibold text-slate-900"><%= settings_resolver.organization_display_name %></p>
+        <p class="mt-2 text-sm text-slate-500">Short label: <%= settings_resolver.short_label %></p>
+        <p class="mt-2 text-sm text-slate-500">Publication label: <%= settings_resolver.publication_label %></p>
+      </div>
+    </div>
+  </section>
+<% end %>

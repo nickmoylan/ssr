@@ -1,0 +1,8 @@
+<% page_title "Edit group" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Configuration",
+  title: "Edit #{@group.name}",
+  description: "Keep group definitions current so the member register reflects how the organisation actually operates." %>
+
+<%= render "form", group: @group %>

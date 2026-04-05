@@ -1,0 +1,61 @@
+<% page_title "Interests register" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: "Interests register",
+  description: "Keep active disclosures, recusals, and related governance matters in one visible register.",
+  icon: :balance,
+  actions: link_to("Record disclosure", new_interest_disclosure_path, class: "btn-primary") %>
+
+<section class="app-card">
+  <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <p class="table-title">Disclosure register</p>
+      <p class="table-subtitle">Track the standing disclosure and the actions taken on each related matter.</p>
+    </div>
+    <%= form_with url: interest_disclosures_path, method: :get, class: "grid gap-3 md:grid-cols-[minmax(0,1fr)_180px_auto]" do |form| %>
+      <%= form.text_field :query, value: params[:query], placeholder: "Search disclosures", class: form_field_classes %>
+      <%= form.select :status, options_for_select([ ["All", nil], ["Active", "active"], ["Inactive", "inactive"] ], params[:status]), {}, class: form_field_classes %>
+      <div class="flex gap-2">
+        <%= form.submit "Filter", class: "btn-secondary w-full md:w-auto" %>
+        <%= link_to "Clear", interest_disclosures_path, class: "btn-secondary w-full md:w-auto" %>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @interest_disclosures.any? %>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <th class="px-6 py-4">Disclosure</th>
+            <th class="px-6 py-4">Member</th>
+            <th class="px-6 py-4">Entries</th>
+            <th class="px-6 py-4">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% @interest_disclosures.each do |disclosure| %>
+            <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= interest_disclosure_path(disclosure) %>" class="cursor-pointer transition hover:bg-slate-50">
+              <td class="px-6 py-4">
+                <p class="font-medium text-slate-900"><%= disclosure.title %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= disclosure.interest_type.humanize %> · disclosed <%= l(disclosure.disclosed_on, format: :long) %></p>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= disclosure.member.name %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= pluralize(disclosure.interest_register_entries.count, "matter") %></td>
+              <td class="px-6 py-4"><%= status_badge(disclosure.active? ? "Active" : "Closed", disclosure.active? ? :amber : :slate) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="p-6">
+      <%= render "shared/empty_state",
+        eyebrow: "Interests",
+        title: "No disclosures recorded",
+        description: "Record the first disclosure so conflicts and recusals stay visible instead of living in meeting notes.",
+        action: link_to("Record disclosure", new_interest_disclosure_path, class: "btn-primary") %>
+    </div>
+  <% end %>
+</section>

@@ -1,0 +1,46 @@
+<%= render "shared/form_errors", record: operational_event %>
+
+<%= form_with model: operational_event, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Event details</h2>
+      <p class="mt-1 text-sm text-slate-500">Create the working event first, then add role requirements, collect availability, and assign the roster.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :title, class: "label" %>
+          <%= form.text_field :title, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :event_type, class: "label" %>
+          <%= form.select :event_type, OperationalEvent::EVENT_TYPES.map { |event_type| [ event_type.humanize, event_type ] }, {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :starts_at, class: "label" %>
+          <%= form.datetime_local_field :starts_at, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :ends_at, class: "label" %>
+          <%= form.datetime_local_field :ends_at, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :status, class: "label" %>
+          <%= form.select :status, OperationalEvent::STATUSES.map { |status| [ status.humanize, status ] }, {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :group_id, "Relevant group", class: "label" %>
+          <%= form.select :group_id, options_for_select(@groups.map { |group| [ group.name, group.id ] }, operational_event.group_id), { include_blank: "All active members" }, class: form_field_classes %>
+        </div>
+      </div>
+      <div>
+        <%= form.label :notes, class: "label" %>
+        <%= form.text_area :notes, rows: 5, class: form_field_classes %>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", operational_event.persisted? ? operational_event_path(operational_event) : operational_events_path, class: "btn-secondary" %>
+      <%= form.submit operational_event.persisted? ? "Save event" : "Create event", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

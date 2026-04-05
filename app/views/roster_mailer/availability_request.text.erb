@@ -1,0 +1,14 @@
+Kia ora <%= @member.first_name %>,
+
+<%= @event.title %> needs availability responses for the upcoming roster.
+
+When: <%= l(@event.starts_at, format: :long) %> to <%= l(@event.ends_at, format: :long) %>
+<% if @event.group.present? %>Group: <%= @event.group.name %>
+<% end %>Event type: <%= @event.event_type.humanize %>
+
+Please open the event and record whether you are available, unavailable, or would prefer not to be assigned.
+
+Respond here: <%= operational_event_url(@event) %>
+
+Ngā mihi,
+<%= @organization_display_name %>

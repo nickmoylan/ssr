@@ -1,0 +1,24 @@
+<div class="mb-6 flex flex-col gap-4 lg:mb-8">
+  <div class="flex items-center gap-2 text-sm text-slate-500">
+    <span class="font-medium text-slate-700"><%= eyebrow %></span>
+    <span>/</span>
+    <span><%= title %></span>
+  </div>
+
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex items-start gap-4">
+      <% if local_assigns[:icon].present? %>
+        <div class="page-icon-chip">
+          <%= ui_icon(icon, classes: "size-5") %>
+        </div>
+      <% end %>
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight text-slate-900 lg:text-[2rem]"><%= title %></h1>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500"><%= description %></p>
+      </div>
+    </div>
+    <% if local_assigns[:actions].present? %>
+      <div class="flex flex-wrap items-center gap-3"><%= actions %></div>
+    <% end %>
+  </div>
+</div>

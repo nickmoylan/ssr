@@ -1,0 +1,15 @@
+published_to_chair:
+  organization: harbour
+  publication: published_officer_update
+  member: chair
+  email: chair@harbourvolunteers.org.nz
+  status: sent
+  sent_at: 2026-04-01 09:01:00
+
+published_to_secretary:
+  organization: harbour
+  publication: published_officer_update
+  member: secretary
+  email: secretary@harbourvolunteers.org.nz
+  status: sent
+  sent_at: 2026-04-01 09:01:30

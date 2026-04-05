@@ -1,0 +1,84 @@
+<%= settings_shell(
+  active_tab: :membership,
+  title: "Membership classes",
+  description: "Manage the classes available in member profiles and the rights each class carries.",
+  icon: :layers
+) do %>
+  <div class="grid gap-4 md:grid-cols-3">
+    <section class="metric-card-soft">
+      <p class="metric-label">Active classes</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @membership_classes.count(&:active?) %></p>
+      <p class="mt-2 text-sm text-slate-500">Currently available in member forms.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Default class</p>
+      <p class="mt-3 text-base font-semibold text-slate-900"><%= @membership_classes.find(&:system_default?)&.name || "Not set" %></p>
+      <p class="mt-2 text-sm text-slate-500">Used as the most obvious starting point for new records.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Rights tracked</p>
+      <p class="mt-3 text-base font-semibold text-slate-900">Voting, office eligibility, publications</p>
+      <p class="mt-2 text-sm text-slate-500">Every class makes its rights explicit instead of hiding them in code.</p>
+    </section>
+  </div>
+
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Class register</p>
+      <p class="table-subtitle">Settings-backed membership classes used immediately by the member register.</p>
+    </div>
+    <% if @membership_classes.any? %>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead class="bg-slate-50">
+            <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+              <th class="px-6 py-4">Class</th>
+              <th class="px-6 py-4">Rights</th>
+              <th class="px-6 py-4">Status</th>
+              <th class="px-6 py-4">Members</th>
+              <th class="px-6 py-4"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% @membership_classes.each do |membership_class| %>
+              <tr class="hover:bg-slate-50">
+                <td class="px-6 py-4">
+                  <p class="font-medium text-slate-900"><%= membership_class.name %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= membership_class.code %> · <%= membership_class.description.presence || "No extra description yet." %></p>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="flex flex-wrap gap-2">
+                    <%= status_badge("Voting", membership_class.voting_rights? ? :green : :slate) %>
+                    <%= status_badge("Office", membership_class.eligible_for_office? ? :blue : :slate) %>
+                    <%= status_badge("Publications", membership_class.receives_publications? ? :green : :slate) %>
+                  </div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="flex flex-wrap gap-2">
+                    <%= status_badge(membership_class.active? ? "Active" : "Archived", membership_class.active? ? :green : :red) %>
+                    <% if membership_class.system_default? %>
+                      <%= status_badge("Default", :blue) %>
+                    <% end %>
+                  </div>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-600"><%= membership_class.memberships.active.count %></td>
+                <td class="px-6 py-4 text-right">
+                  <%= link_to "Edit", edit_settings_membership_class_path(membership_class), class: "btn-secondary" %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="p-6">
+        <%= render "shared/empty_state",
+          eyebrow: "Membership",
+          title: "No membership classes yet",
+          description: "Create the first class so the member form has a real settings-backed option to use." %>
+      </div>
+    <% end %>
+  </section>
+
+  <%= render "form", membership_class: @membership_class %>
+<% end %>

@@ -1,0 +1,28 @@
+en-NZ:
+  errors:
+    messages:
+      same_organisation: "must belong to the same organisation"
+  date:
+    formats:
+      default: "%d/%m/%Y"
+      short: "%-d %b %Y"
+      long: "%-d %B %Y"
+  time:
+    formats:
+      default: "%-d %B %Y %l:%M %p"
+      short: "%-d %b %Y %l:%M %p"
+      long: "%-d %B %Y %l:%M %p"
+  activerecord:
+    models:
+      organization: "Organisation"
+    attributes:
+      organization:
+        name: "Display name"
+        legal_name: "Legal name"
+        timezone: "Time zone"
+        balance_date: "Balance date"
+        incorporated_society_number: "Incorporated society number"
+        charities_registration_number: "Charities registration number"
+        primary_contact_email: "Primary contact email"
+        primary_contact_phone: "Primary contact phone"
+        postal_address: "Postal address"

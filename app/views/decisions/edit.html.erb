@@ -1,0 +1,8 @@
+<% page_title "Edit decision" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance",
+  title: "Edit #{@decision.title}",
+  description: "Adjust the record while keeping the approval trail and linked actions intact." %>
+
+<%= render "form", decision: @decision %>

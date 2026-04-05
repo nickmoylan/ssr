@@ -1,0 +1,35 @@
+<%= render "shared/form_errors", record: group %>
+
+<%= form_with model: group, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Group details</h2>
+      <p class="mt-1 text-sm text-slate-500">Use groups for the real teams members work in day to day.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div>
+        <%= form.label :name, class: "label" %>
+        <%= form.text_field :name, class: form_field_classes, required: true %>
+      </div>
+      <div>
+        <%= form.label :description, class: "label" %>
+        <%= form.text_area :description, rows: 4, class: form_field_classes %>
+      </div>
+      <div class="rounded-xl border border-slate-200 px-4 py-4">
+        <label class="flex items-center justify-between gap-3">
+          <span>
+            <span class="block font-medium text-slate-900">Active</span>
+            <span class="mt-1 block text-sm text-slate-500">Show this group for new member assignments.</span>
+          </span>
+          <%= form.check_box :active, class: "size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+        </label>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <% if group.persisted? %>
+        <%= link_to "Cancel", groups_path, class: "btn-secondary" %>
+      <% end %>
+      <%= form.submit group.persisted? ? "Save group" : "Add group", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

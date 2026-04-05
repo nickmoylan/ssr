@@ -1,0 +1,15 @@
+<p>Kia ora <%= @member.first_name %>,</p>
+
+<p>You have been assigned to <strong><%= @assignment.operational_role_definition.name %></strong> for <strong><%= @event.title %></strong>.</p>
+
+<p>
+  When: <%= l(@event.starts_at, format: :long) %> to <%= l(@event.ends_at, format: :long) %><br>
+  Status: <%= @assignment.status.humanize %>
+</p>
+
+<p>Please open the event and confirm whether you can take this role.</p>
+
+<p><%= link_to "Review roster assignment", operational_event_url(@event) %></p>
+
+<p>Ngā mihi,</p>
+<p><%= @organization_display_name %></p>

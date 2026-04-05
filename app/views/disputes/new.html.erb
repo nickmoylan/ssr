@@ -1,0 +1,9 @@
+<% page_title "Open dispute" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: "Open dispute",
+  description: "Create the main dispute record before adding parties, notices, and outcomes.",
+  icon: :gavel %>
+
+<%= render "form", dispute: @dispute %>

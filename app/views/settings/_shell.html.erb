@@ -1,0 +1,24 @@
+<% page_title title %>
+
+<%= render "shared/page_header",
+  eyebrow: "Settings",
+  title:,
+  description:,
+  icon:,
+  actions: actions %>
+
+<div class="settings-shell">
+  <aside class="settings-nav-card">
+    <div class="border-b border-slate-200 px-2 pb-4">
+      <p class="text-sm font-semibold text-slate-900">System setup</p>
+      <p class="mt-1 text-sm text-slate-500">Manage the organisation rules and operational defaults that drive the rest of the app.</p>
+    </div>
+    <nav class="mt-4 space-y-1">
+      <% settings_nav_items.each do |item| %>
+        <%= settings_nav_link_to(item, active_tab) %>
+      <% end %>
+    </nav>
+  </aside>
+
+  <div class="settings-content"><%= content %></div>
+</div>

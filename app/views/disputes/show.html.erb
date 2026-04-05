@@ -1,0 +1,198 @@
+<% page_title @dispute.title %>
+
+<% dispute_actions = capture do %>
+  <%= link_to "Edit dispute", edit_dispute_path(@dispute), class: "btn-secondary" %>
+  <%= button_to "Queue step reminders", send_step_reminder_dispute_path(@dispute), method: :post, class: "btn-primary" %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: @dispute.title,
+  description: @dispute.summary.presence || "No summary recorded yet.",
+  icon: :gavel,
+  actions: dispute_actions %>
+
+<div class="space-y-6">
+  <section class="app-card p-6">
+    <div class="grid gap-4 md:grid-cols-4">
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Status</p>
+        <div class="mt-3 flex items-center gap-3">
+          <p class="text-base font-semibold text-slate-900"><%= @dispute.status.humanize %></p>
+          <%= status_badge @dispute.status.humanize, tone_for_status(@dispute.status) %>
+        </div>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Opened</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= l(@dispute.opened_at.to_date, format: :long) %></p>
+        <p class="mt-1 text-sm text-slate-500">Created by <%= @dispute.created_by.name %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Pending steps</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= pluralize(@dispute.pending_steps.count, "step") %></p>
+        <p class="mt-1 text-sm text-slate-500">Still waiting to be completed</p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Decision</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @dispute.dispute_decision&.outcome&.humanize || "Not recorded" %></p>
+        <p class="mt-1 text-sm text-slate-500"><%= @dispute.closed_at ? "Closed #{l(@dispute.closed_at.to_date, format: :long)}" : "Still open" %></p>
+      </div>
+    </div>
+  </section>
+
+  <%= render "shared/documents_panel",
+    linkable: @dispute,
+    can_manage: current_member.can_manage_governance?,
+    default_relationship: "evidence" %>
+
+  <div class="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Parties</p>
+        <p class="table-subtitle">Record who is involved, when they were notified, and when they responded.</p>
+      </div>
+      <div class="divide-y divide-slate-200">
+        <% if @dispute.dispute_parties.any? %>
+          <% @dispute.dispute_parties.each do |party| %>
+            <div class="px-5 py-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900"><%= party.display_name %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= party.role_in_dispute.presence&.humanize || "Unspecified role" %> · <%= party.email_address.presence || "No email recorded" %></p>
+                  <p class="mt-2 text-sm text-slate-500">
+                    Notice: <%= party.notified_at ? l(party.notified_at.to_date, format: :long) : "Not sent" %> ·
+                    Response: <%= party.responded_at ? l(party.responded_at.to_date, format: :long) : "Awaiting response" %>
+                  </p>
+                </div>
+                <%= form_with model: [ @dispute, party ], class: "grid gap-2 md:grid-cols-2" do |form| %>
+                  <%= form.datetime_local_field :notified_at, class: form_field_classes %>
+                  <%= form.datetime_local_field :responded_at, class: form_field_classes %>
+                  <div class="md:col-span-2 flex justify-end">
+                    <%= form.submit "Update", class: "btn-secondary" %>
+                  </div>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="px-5 py-6 text-sm text-slate-500">No dispute parties have been recorded yet.</div>
+        <% end %>
+      </div>
+      <div class="border-t border-slate-200 p-5">
+        <%= form_with model: [ @dispute, @dispute_party ], class: "grid gap-4 lg:grid-cols-2" do |form| %>
+          <div>
+            <%= form.label :role_in_dispute, class: "label" %>
+            <%= form.select :role_in_dispute, options_for_select(dispute_party_role_options), {}, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :party_type, class: "label" %>
+            <%= form.select :party_type, options_for_select([ ["External party", nil], ["Member", "Member"] ]), {}, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :party_id, "Member", class: "label" %>
+            <%= form.select :party_id, options_from_collection_for_select(current_organization.members.active.alphabetically, :id, :name), { include_blank: "Choose a member if relevant" }, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :full_name, class: "label" %>
+            <%= form.text_field :full_name, class: form_field_classes, placeholder: "External party name" %>
+          </div>
+          <div>
+            <%= form.label :email, class: "label" %>
+            <%= form.email_field :email, class: form_field_classes %>
+          </div>
+          <div class="flex items-end">
+            <%= form.submit "Add party", class: "btn-primary w-full md:w-auto" %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Procedural timeline</p>
+        <p class="table-subtitle">Track notice steps, hearings, and outcomes in order.</p>
+      </div>
+      <div class="divide-y divide-slate-200">
+        <% if @dispute.dispute_steps.any? %>
+          <% @dispute.dispute_steps.chronologically.each do |step| %>
+            <div class="px-5 py-4">
+              <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="text-sm font-semibold text-slate-900"><%= step.title %></p>
+                    <%= status_badge step.status.humanize, step.overdue? ? :red : tone_for_status(step.status) %>
+                  </div>
+                  <p class="mt-1 text-sm text-slate-500"><%= step.description.presence || step.step_type.humanize %></p>
+                  <p class="mt-2 text-sm text-slate-500">
+                    <%= step.due_on ? "Due #{l(step.due_on, format: :long)}" : "No due date recorded" %>
+                    <% if step.completed_at.present? %>
+                      · Completed <%= l(step.completed_at.to_date, format: :long) %>
+                    <% end %>
+                  </p>
+                </div>
+                <%= form_with model: [ @dispute, step ], class: "grid gap-2 md:grid-cols-[200px_160px_auto]" do |form| %>
+                  <%= form.date_field :due_on, class: form_field_classes %>
+                  <%= form.select :status, options_for_select(dispute_step_status_options, step.status), {}, class: form_field_classes %>
+                  <div class="flex items-end">
+                    <%= form.submit "Update", class: "btn-secondary" %>
+                  </div>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="px-5 py-6 text-sm text-slate-500">No procedural steps have been recorded yet.</div>
+        <% end %>
+      </div>
+      <div class="border-t border-slate-200 p-5">
+        <%= form_with model: [ @dispute, @dispute_step ], class: "grid gap-4 lg:grid-cols-2" do |form| %>
+          <div>
+            <%= form.label :step_type, class: "label" %>
+            <%= form.select :step_type, options_for_select(dispute_step_type_options), {}, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :due_on, class: "label" %>
+            <%= form.date_field :due_on, class: form_field_classes %>
+          </div>
+          <div class="lg:col-span-2">
+            <%= form.label :description, class: "label" %>
+            <%= form.text_area :description, rows: 3, class: form_field_classes %>
+          </div>
+          <div class="flex items-end lg:col-span-2">
+            <%= form.submit "Add step", class: "btn-primary" %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  </div>
+
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Outcome</p>
+      <p class="table-subtitle">Record the procedural decision and its rationale. Saving an outcome will mark the dispute resolved.</p>
+    </div>
+    <div class="p-5">
+      <%= form_with model: [ @dispute, @dispute_decision ], url: dispute_dispute_decision_path(@dispute), class: "grid gap-4 lg:grid-cols-2" do |form| %>
+        <div>
+          <%= form.label :outcome, class: "label" %>
+          <%= form.select :outcome, options_for_select(dispute_decision_outcome_options, @dispute_decision.outcome), {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :decided_at, class: "label" %>
+          <%= form.datetime_local_field :decided_at, class: form_field_classes %>
+        </div>
+        <div class="lg:col-span-2">
+          <%= form.label :rationale, class: "label" %>
+          <%= form.text_area :rationale, rows: 4, class: form_field_classes %>
+        </div>
+        <div class="lg:col-span-2">
+          <%= form.label :notes, class: "label" %>
+          <%= form.text_area :notes, rows: 3, class: form_field_classes %>
+        </div>
+        <div class="lg:col-span-2 flex justify-end">
+          <%= form.submit(@dispute.dispute_decision.present? ? "Update outcome" : "Record outcome", class: "btn-primary") %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,49 @@
+<%= render "shared/form_errors", record: regulatory_filing %>
+
+<%= form_with model: regulatory_filing, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Filing record</h2>
+      <p class="mt-1 text-sm text-slate-500">Track due dates, submission state, and the records that support the filing.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :filing_type, class: "label" %>
+          <%= form.select :filing_type, options_for_select(filing_type_options, regulatory_filing.filing_type), {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :status, class: "label" %>
+          <%= form.select :status, options_for_select(RegulatoryFiling::STATUSES.map { |status| [ status.humanize, status ] }, regulatory_filing.status), {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :period_start, class: "label" %>
+          <%= form.date_field :period_start, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :period_end, class: "label" %>
+          <%= form.date_field :period_end, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :due_on, class: "label" %>
+          <%= form.date_field :due_on, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :submitted_on, class: "label" %>
+          <%= form.date_field :submitted_on, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :reference_number, class: "label" %>
+          <%= form.text_field :reference_number, class: form_field_classes %>
+        </div>
+        <div class="md:col-span-2">
+          <%= form.label :notes, class: "label" %>
+          <%= form.text_area :notes, rows: 4, class: form_field_classes %>
+        </div>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= form.submit class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

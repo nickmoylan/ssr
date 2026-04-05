@@ -1,0 +1,140 @@
+<%= render "shared/form_errors", record: member %>
+
+<% selected_group_ids = Array(params.dig(:member, :group_ids) || member.group_ids).reject(&:blank?).map(&:to_s) %>
+<% selected_role_ids = Array(params.dig(:member, :role_definition_ids) || member.role_definition_ids).reject(&:blank?).map(&:to_s) %>
+<% selected_officer_role_ids = Array(params.dig(:member, :officer_role_definition_ids) || member.officer_role_definition_ids).reject(&:blank?).map(&:to_s) %>
+<% selected_membership_class_id = params.dig(:member, :membership_class_id).presence || member.membership_class&.id&.to_s %>
+
+<%= form_with model: member, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Profile</h2>
+      <p class="mt-1 text-sm text-slate-500">Keep the live member profile complete so governance, communication, and operations all work from one record.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :first_name, class: "label" %>
+          <%= form.text_field :first_name, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :last_name, class: "label" %>
+          <%= form.text_field :last_name, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :email, class: "label" %>
+          <%= form.email_field :email, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :phone, class: "label" %>
+          <%= form.telephone_field :phone, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :status, class: "label" %>
+          <%= form.select :status, Member::STATUSES.map { |status| [ status.humanize, status ] }, {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :financial_status, "Membership standing", class: "label" %>
+          <%= form.select :financial_status, financial_status_options, {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag "member_membership_class_id", "Membership class", class: "label" %>
+          <%= select_tag "member[membership_class_id]", options_for_select(@membership_classes.map { |membership_class| [ membership_class.name, membership_class.id ] }, selected_membership_class_id), include_blank: "No active membership", class: form_field_classes %>
+        </div>
+      </div>
+      <div>
+        <%= form.label :notes, class: "label" %>
+        <%= form.text_area :notes, rows: 4, class: form_field_classes %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Access</h2>
+      <p class="mt-1 text-sm text-slate-500">Use a password for member access. Leave both fields blank when editing to keep current access unchanged.</p>
+    </div>
+    <div class="form-section-body">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :password, member.persisted? ? "Reset password" : "Password", class: "label" %>
+          <%= form.password_field :password, class: form_field_classes, required: member.new_record? %>
+        </div>
+        <div>
+          <%= form.label :password_confirmation, class: "label" %>
+          <%= form.password_field :password_confirmation, class: form_field_classes, required: member.new_record? %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-card">
+    <div class="form-section-header flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">Working groups</h2>
+        <p class="mt-1 text-sm text-slate-500">Place this member into the teams they currently work with.</p>
+      </div>
+      <%= link_to "Manage groups", settings_groups_path, class: "btn-secondary" %>
+    </div>
+    <div class="form-section-body">
+      <div class="grid gap-3 md:grid-cols-2">
+        <% @groups.each do |group| %>
+          <label class="selection-card">
+            <%= check_box_tag "member[group_ids][]", group.id, selected_group_ids.include?(group.id.to_s), class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900"><%= group.name %></span>
+              <span class="mt-1 block text-sm text-slate-500"><%= group.description.presence || "No additional group context yet." %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-card">
+    <div class="form-section-header flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">Operational and local roles</h2>
+        <p class="mt-1 text-sm text-slate-500">Use these assignments for day-to-day responsibilities and non-officer positions.</p>
+      </div>
+      <%= link_to "Manage roles", settings_role_definitions_path, class: "btn-secondary" %>
+    </div>
+    <div class="form-section-body">
+      <div class="grid gap-3 md:grid-cols-2">
+        <% @role_definitions.each do |role_definition| %>
+          <label class="selection-card">
+            <%= check_box_tag "member[role_definition_ids][]", role_definition.id, selected_role_ids.include?(role_definition.id.to_s), class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900"><%= role_definition.name %></span>
+              <span class="mt-1 block text-sm text-slate-500"><%= role_definition.canonical_kind.humanize %> · <%= role_definition.category.humanize %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Officer appointments</h2>
+      <p class="mt-1 text-sm text-slate-500">Use officer appointments for the formal governance positions that drive compliance and signing authority.</p>
+    </div>
+    <div class="form-section-body">
+      <div class="grid gap-3 md:grid-cols-2">
+        <% @officer_role_definitions.each do |role_definition| %>
+          <label class="selection-card">
+            <%= check_box_tag "member[officer_role_definition_ids][]", role_definition.id, selected_officer_role_ids.include?(role_definition.id.to_s), class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900"><%= role_definition.name %></span>
+              <span class="mt-1 block text-sm text-slate-500">Formal officer appointment</span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", member.persisted? ? member_path(member) : members_path, class: "btn-secondary" %>
+      <%= form.submit member.persisted? ? "Save member" : "Create member", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

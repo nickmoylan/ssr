@@ -1,0 +1,8 @@
+harbour:
+  organization: harbour
+  provider_name: openai
+  provider_model: gpt-4o-mini
+  enabled: false
+  drafting_enabled: false
+  summaries_enabled: false
+  analysis_enabled: false

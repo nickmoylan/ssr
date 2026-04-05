@@ -1,0 +1,97 @@
+<% page_title @action_item.title %>
+
+<% header_actions = capture do %>
+  <%= link_to "Edit action item", edit_action_item_path(@action_item), class: "btn-secondary" %>
+  <% if !@action_item.done? && (current_member.can_manage_governance? || @action_item.owner == current_member) %>
+    <%= button_to "Mark action done", complete_action_item_path(@action_item), method: :patch, class: "btn-primary" %>
+  <% end %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance",
+  title: @action_item.title,
+  description: @action_item.details.presence || "No additional detail recorded for this action item yet.",
+  actions: header_actions %>
+
+<div class="space-y-6">
+  <div class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+    <section class="table-shell">
+      <div class="table-meta-row">
+        <p class="table-title">Action detail</p>
+        <p class="table-subtitle">Core ownership, timing, and completion state.</p>
+      </div>
+      <div class="px-5">
+        <div class="detail-list">
+          <div class="detail-row">
+            <div>
+              <p class="detail-label">Owner</p>
+              <p class="mt-1 text-sm text-slate-500">Person responsible for closing out the work.</p>
+            </div>
+            <div class="text-left sm:text-right">
+              <p class="detail-value"><%= @action_item.owner.name %></p>
+              <p class="mt-1 text-sm text-slate-500"><%= @action_item.owner.email %></p>
+            </div>
+          </div>
+          <div class="detail-row">
+            <div>
+              <p class="detail-label">Due date</p>
+              <p class="mt-1 text-sm text-slate-500">When the action is expected to be complete.</p>
+            </div>
+            <div class="text-left sm:text-right">
+              <p class="detail-value"><%= @action_item.due_on.to_fs(:long) %></p>
+              <p class="mt-1 text-sm text-slate-500"><%= @action_item.completed_on ? "Completed #{@action_item.completed_on.to_fs(:long)}" : "Still open" %></p>
+            </div>
+          </div>
+          <div class="detail-row">
+            <div>
+              <p class="detail-label">Status</p>
+              <p class="mt-1 text-sm text-slate-500">Current delivery state.</p>
+            </div>
+            <%= status_badge @action_item.status_badge, @action_item.overdue? ? :red : tone_for_status(@action_item.status) %>
+          </div>
+          <div class="detail-row">
+            <div>
+              <p class="detail-label">Group</p>
+              <p class="mt-1 text-sm text-slate-500">Keeps subcommittee and committee work visible without splitting the register.</p>
+            </div>
+            <p class="detail-value"><%= @action_item.group&.name || "Organisation-wide" %></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="table-shell">
+      <div class="table-meta-row">
+        <p class="table-title">Governance context</p>
+        <p class="table-subtitle">Trace the action back to the meeting or decision that created it.</p>
+      </div>
+      <div class="px-5">
+        <div class="detail-list">
+          <div class="detail-row">
+            <div>
+              <p class="detail-label">Decision</p>
+              <p class="mt-1 text-sm text-slate-500">Linked formal decision, if any.</p>
+            </div>
+            <p class="detail-value"><%= @action_item.decision&.title || "Not linked" %></p>
+          </div>
+          <div class="detail-row">
+            <div>
+              <p class="detail-label">Meeting</p>
+              <p class="mt-1 text-sm text-slate-500">Linked meeting record, if any.</p>
+            </div>
+            <p class="detail-value"><%= @action_item.meeting&.title || "Not linked" %></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <%= render "shared/documents_panel",
+    linkable: @action_item,
+    can_manage: current_member.can_manage_members?,
+    default_relationship: "attachment" %>
+
+  <%= render "shared/interest_register_panel",
+    linkable: @action_item,
+    can_manage: current_member.can_manage_governance? %>
+</div>

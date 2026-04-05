@@ -1,0 +1,116 @@
+<% page_title @finding.compliance_requirement.title %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: @finding.compliance_requirement.title,
+  description: @finding.compliance_requirement.framework.name,
+  icon: :document_search %>
+
+<div class="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+  <div class="space-y-6">
+    <section class="app-card p-6">
+      <div class="flex flex-wrap items-center gap-3">
+        <%= status_badge @finding.status.humanize, tone_for_compliance_status(@finding.status) %>
+        <%= status_badge @finding.compliance_requirement.severity.humanize, tone_for_requirement_severity(@finding.compliance_requirement.severity) %>
+        <%= status_badge @finding.compliance_requirement.category.humanize, :slate %>
+      </div>
+      <div class="mt-5 space-y-5">
+        <div>
+          <p class="detail-label">Summary</p>
+          <p class="mt-2 text-sm leading-6 text-slate-700"><%= @finding.summary %></p>
+        </div>
+        <div>
+          <p class="detail-label">Evidence</p>
+          <p class="mt-2 text-sm leading-6 text-slate-700"><%= @finding.evidence.presence || "No supporting evidence recorded yet." %></p>
+        </div>
+        <div>
+          <p class="detail-label">Recommended action</p>
+          <p class="mt-2 text-sm leading-6 text-slate-700"><%= @finding.recommendation.presence || "No recommendation recorded yet." %></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Linked evidence</p>
+        <p class="table-subtitle">Jump to the source clause or system record that underpins this finding.</p>
+      </div>
+      <div class="divide-y divide-slate-200">
+        <% if @finding.constitution_clause.present? %>
+          <%= link_to constitution_document_constitution_clause_path(@finding.constitution_clause.constitution_document, @finding.constitution_clause), class: "block px-5 py-4 transition hover:bg-slate-50" do %>
+            <p class="text-sm font-semibold text-slate-900">Clause <%= @finding.constitution_clause.clause_number %></p>
+            <p class="mt-1 text-sm text-slate-500"><%= @finding.constitution_clause.heading.presence || truncate(@finding.constitution_clause.body, length: 100) %></p>
+          <% end %>
+        <% end %>
+        <% if @finding.source.present? %>
+          <div class="px-5 py-4">
+            <p class="text-sm font-semibold text-slate-900"><%= @finding.source_type %></p>
+            <p class="mt-1 text-sm text-slate-500">
+              <% if @finding.source.respond_to?(:title) %>
+                <%= @finding.source.title %>
+              <% elsif @finding.source.respond_to?(:name) %>
+                <%= @finding.source.name %>
+              <% else %>
+                Source record linked
+              <% end %>
+            </p>
+          </div>
+        <% end %>
+        <% if @finding.constitution_clause.blank? && @finding.source.blank? %>
+          <div class="px-5 py-6 text-sm text-slate-500">No linked clause or record is attached to this finding yet.</div>
+        <% end %>
+      </div>
+    </section>
+
+    <%= render "shared/documents_panel",
+      linkable: @finding,
+      can_manage: current_member.can_manage_members?,
+      default_relationship: "evidence" %>
+  </div>
+
+  <div class="space-y-6">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Action linkage</p>
+        <p class="table-subtitle">Turn this finding into governance follow-up without retyping the context.</p>
+      </div>
+      <% if @finding.action_item.present? %>
+        <div class="p-5">
+          <div class="subtle-panel px-4 py-4">
+            <p class="text-sm font-semibold text-slate-900"><%= @finding.action_item.title %></p>
+            <p class="mt-1 text-sm text-slate-500"><%= @finding.action_item.owner.name %> · due <%= @finding.action_item.due_on.to_fs(:long) %></p>
+            <div class="mt-4">
+              <%= link_to "Open action item", @finding.action_item, class: "btn-secondary" %>
+            </div>
+          </div>
+        </div>
+      <% else %>
+        <div class="p-5">
+          <%= form_with url: compliance_finding_compliance_action_path(@finding), class: "space-y-5" do |form| %>
+            <div>
+              <%= label_tag "action_item_title", "Action title", class: "label" %>
+              <%= text_field_tag "action_item[title]", @finding.recommendation.presence || "Follow up #{ @finding.compliance_requirement.title.downcase }", class: form_field_classes, required: true %>
+            </div>
+            <div>
+              <%= label_tag "action_item_details", "Details", class: "label" %>
+              <%= text_area_tag "action_item[details]", [@finding.summary, @finding.evidence, @finding.recommendation].compact.join("\n\n"), rows: 8, class: form_field_classes %>
+            </div>
+            <div class="grid gap-5 md:grid-cols-2">
+              <div>
+                <%= label_tag "action_item_owner_id", "Owner", class: "label" %>
+                <%= select_tag "action_item[owner_id]", options_from_collection_for_select(@members, :id, :name), class: form_field_classes %>
+              </div>
+              <div>
+                <%= label_tag "action_item_due_on", "Due on", class: "label" %>
+                <%= date_field_tag "action_item[due_on]", Date.current + 14.days, class: form_field_classes %>
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <%= form.submit "Create action item", class: "btn-primary" %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+  </div>
+</div>

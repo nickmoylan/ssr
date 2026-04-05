@@ -1,0 +1,11 @@
+harbour:
+  organization: harbour
+  xero_status: not_configured
+  xero_notes: Awaiting finance integration setup.
+  zoom_status: not_configured
+  zoom_notes: Manual Zoom links can be attached to governance meetings immediately.
+  teams_status: not_configured
+  teams_notes: Manual Teams links can be attached to governance meetings immediately.
+  default_meeting_provider: zoom
+  zoom_launch_enabled: true
+  teams_launch_enabled: true

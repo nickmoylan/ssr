@@ -1,0 +1,23 @@
+full_member:
+  organization: harbour
+  name: Full Member
+  code: full_member
+  description: Voting member with full governance rights.
+  sort_order: 10
+  voting_rights: true
+  eligible_for_office: true
+  receives_publications: true
+  system_default: true
+  active: true
+
+volunteer_member:
+  organization: harbour
+  name: Volunteer Member
+  code: volunteer_member
+  description: Standard volunteer member.
+  sort_order: 20
+  voting_rights: false
+  eligible_for_office: false
+  receives_publications: true
+  system_default: false
+  active: true

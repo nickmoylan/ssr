@@ -1,0 +1,8 @@
+charities_annual_return_2026:
+  organization: harbour
+  regulatory_filing: charities_return_2026
+  period_start: 2025-04-01
+  period_end: 2026-03-31
+  due_on: <%= Date.current + 10.days %>
+  status: in_progress
+  notes: Return form being prepared for submission.

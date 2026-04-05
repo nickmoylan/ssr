@@ -1,0 +1,82 @@
+<%= settings_shell(
+  active_tab: :errors,
+  title: "Error detail",
+  description: "Review the summary first, then use the technical context below if deeper diagnosis is needed.",
+  icon: :alert,
+  actions: link_to("Back to errors", settings_system_errors_path, class: "btn-secondary")
+) do %>
+  <div class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Summary</h2>
+        <p class="mt-1 text-sm text-slate-500">The main details needed to understand what happened and when.</p>
+      </div>
+      <div class="form-section-body">
+        <dl class="detail-list">
+          <div class="detail-row">
+            <dt class="detail-label">Message</dt>
+            <dd class="detail-value"><%= @system_error.message %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Module</dt>
+            <dd class="detail-value"><%= @system_error.module_name %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Severity</dt>
+            <dd class="detail-value"><%= @system_error.severity.humanize %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Occurrences</dt>
+            <dd class="detail-value"><%= pluralize(@system_error.occurrences_count, "time") %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">First seen</dt>
+            <dd class="detail-value"><%= l(@system_error.first_seen_at, format: :long) %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Last seen</dt>
+            <dd class="detail-value"><%= l(@system_error.last_seen_at, format: :long) %></dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="space-y-6">
+      <%= render "shared/form_errors", record: @system_error %>
+      <%= form_with model: [ :settings, @system_error ], class: "section-card" do |form| %>
+        <div class="form-section-header">
+          <h2 class="text-base font-semibold text-slate-900">Triage status</h2>
+          <p class="mt-1 text-sm text-slate-500">Use status to mark whether the team still needs to act on this error.</p>
+        </div>
+        <div class="form-section-body">
+          <%= form.label :status, class: "label" %>
+          <%= form.select :status, SystemError::STATUSES.map { |status| [ status.humanize, status ] }, {}, class: form_field_classes %>
+        </div>
+        <div class="form-section-footer">
+          <%= form.submit "Save status", class: "btn-primary" %>
+        </div>
+      <% end %>
+
+      <section class="section-card">
+        <div class="form-section-header">
+          <h2 class="text-base font-semibold text-slate-900">Technical details</h2>
+          <p class="mt-1 text-sm text-slate-500">The detail below is available when the summary is not enough.</p>
+        </div>
+        <div class="form-section-body space-y-5">
+          <div>
+            <p class="detail-label">Fingerprint</p>
+            <p class="mt-2 break-all text-sm text-slate-700"><%= @system_error.fingerprint %></p>
+          </div>
+          <div>
+            <p class="detail-label">Context</p>
+            <pre class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-6 text-slate-700"><%= JSON.pretty_generate(@system_error.context_json || {}) %></pre>
+          </div>
+          <div>
+            <p class="detail-label">Backtrace excerpt</p>
+            <pre class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-6 text-slate-700"><%= @system_error.backtrace_excerpt.presence || "No backtrace captured." %></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+<% end %>

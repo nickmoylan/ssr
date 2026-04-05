@@ -1,0 +1,35 @@
+<div class="border-t border-slate-200 p-5">
+  <%= render "shared/form_errors", record: document_category %>
+  <%= form_with model: [ :settings, document_category ], class: "space-y-5" do |form| %>
+    <div class="grid gap-5 md:grid-cols-2">
+      <div>
+        <%= form.label :name, class: "label" %>
+        <%= form.text_field :name, class: form_field_classes, placeholder: "Governance" %>
+      </div>
+      <div>
+        <%= form.label :code, class: "label" %>
+        <%= form.text_field :code, class: form_field_classes, placeholder: "governance" %>
+      </div>
+    </div>
+    <div>
+      <%= form.label :description, class: "label" %>
+      <%= form.text_field :description, class: form_field_classes, placeholder: "What belongs in this category?" %>
+    </div>
+    <div class="grid gap-5 md:grid-cols-2">
+      <div>
+        <%= form.label :sort_order, class: "label" %>
+        <%= form.number_field :sort_order, class: form_field_classes, min: 1 %>
+      </div>
+      <label class="selection-card">
+        <%= form.check_box :active, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+        <span>
+          <span class="block font-medium text-slate-900">Active</span>
+          <span class="mt-1 block text-sm text-slate-500">Available in upload forms and filters.</span>
+        </span>
+      </label>
+    </div>
+    <div class="flex justify-end">
+      <%= form.submit document_category.persisted? ? "Save document category" : "Add document category", class: "btn-primary" %>
+    </div>
+  <% end %>
+</div>

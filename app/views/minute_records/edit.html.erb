@@ -1,0 +1,44 @@
+<% page_title @correction_mode ? "Correct minutes" : "Edit minutes" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Minutes",
+  title: @correction_mode ? "Create corrected version" : "Edit minutes",
+  description: "Keep the record structured and explicit. Corrections create a new version instead of overwriting history.",
+  icon: :document %>
+
+<section class="app-card p-5">
+  <%= form_with model: @minute_record, url: (@correction_mode ? correct_minute_record_path(@minute_record) : minute_record_path(@minute_record)), method: (@correction_mode ? :post : :patch), class: "space-y-5" do |form| %>
+    <div class="grid gap-4 md:grid-cols-2">
+      <div>
+        <%= form.label :title, class: "label" %>
+        <%= form.text_field :title, class: form_field_classes %>
+      </div>
+      <div>
+        <%= form.label :summary, class: "label" %>
+        <%= form.text_area :summary, rows: 3, class: form_field_classes %>
+      </div>
+    </div>
+    <div>
+      <%= form.label :discussion_text, "Discussion", class: "label" %>
+      <%= form.text_area :discussion_text, rows: 7, class: form_field_classes %>
+    </div>
+    <div>
+      <%= form.label :decisions_text, "Decisions", class: "label" %>
+      <%= form.text_area :decisions_text, rows: 6, class: form_field_classes %>
+    </div>
+    <div>
+      <%= form.label :actions_text, "Actions", class: "label" %>
+      <%= form.text_area :actions_text, rows: 6, class: form_field_classes %>
+    </div>
+    <% if @correction_mode %>
+      <div>
+        <%= form.label :correction_reason, "Reason for correction", class: "label" %>
+        <%= form.text_area :correction_reason, rows: 3, class: form_field_classes, placeholder: "Explain what changed and why this corrected version is needed." %>
+      </div>
+    <% end %>
+    <div class="flex justify-end gap-3">
+      <%= link_to "Back to minutes", @minute_record, class: "btn-secondary" %>
+      <%= form.submit @correction_mode ? "Create corrected version" : "Save minutes", class: "btn-primary" %>
+    </div>
+  <% end %>
+</section>

@@ -1,0 +1,45 @@
+<section class="app-card">
+  <div class="table-meta-row">
+    <p class="table-title">Draft update</p>
+    <p class="table-subtitle">Confirm the draft text and audience details before creating the update record.</p>
+  </div>
+  <div class="p-5">
+    <%= form_with model: ai_run, class: "space-y-5" do %>
+      <div>
+        <%= label_tag "ai_run_update_title", "Title", class: "label" %>
+        <%= text_field_tag "ai_run[update][title]", ai_run.output_payload["title"], class: form_field_classes %>
+      </div>
+      <div>
+        <%= label_tag "ai_run_update_subject", "Subject", class: "label" %>
+        <%= text_field_tag "ai_run[update][subject]", ai_run.output_payload["subject"], class: form_field_classes %>
+      </div>
+      <div>
+        <%= label_tag "ai_run_update_body", "Body", class: "label" %>
+        <%= text_area_tag "ai_run[update][body]", ai_run.output_payload["body"], rows: 14, class: form_field_classes %>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div>
+          <%= label_tag "ai_run_update_audience_kind", "Audience", class: "label" %>
+          <%= select_tag "ai_run[update][audience_kind]",
+            options_for_select([
+              [ "All members", "all_members" ],
+              [ "Committee", "committee" ],
+              [ "Officers", "officers" ],
+              [ "Group", "group" ]
+            ], ai_run.output_payload["audience_kind"]),
+            class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag "ai_run_update_group_id", "Group", class: "label" %>
+          <%= select_tag "ai_run[update][group_id]",
+            options_from_collection_for_select(@groups, :id, :name, ai_run.output_payload["group_id"]),
+            include_blank: "Choose a group when using the group audience",
+            class: form_field_classes %>
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <%= submit_tag "Create draft update", class: "btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</section>

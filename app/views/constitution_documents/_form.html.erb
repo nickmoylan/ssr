@@ -1,0 +1,30 @@
+<%= render "shared/form_errors", record: constitution_document %>
+
+<%= form_with model: constitution_document, url:, class: "space-y-6", multipart: true do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Constitution document</h2>
+      <p class="mt-1 text-sm text-slate-500">Upload the current constitution as a PDF, DOCX, TXT, or Markdown file. The system stores the file and extracts clauses into reviewable records.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :version_label, class: "label" %>
+          <%= form.text_field :version_label, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :effective_on, class: "label" %>
+          <%= form.date_field :effective_on, class: form_field_classes, required: true %>
+        </div>
+      </div>
+      <div>
+        <%= form.label :document, "Constitution file", class: "label" %>
+        <%= form.file_field :document, class: "#{form_field_classes} file:mr-4 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-blue-700 hover:file:bg-blue-100", required: !constitution_document.persisted? %>
+        <p class="hint">The upload stays attached to this record. Replacing the file will re-extract the clauses.</p>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= form.submit submit_label, class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

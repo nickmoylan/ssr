@@ -1,0 +1,103 @@
+<% page_title "Members" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Members",
+  title: "Register",
+  description: "Keep the live register current, assign membership classes, and make governance coverage visible from the same record.",
+  icon: :users,
+  actions: link_to("Add member", new_member_path, class: "btn-primary") %>
+
+<% if @members.any? %>
+  <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section class="metric-card">
+      <div class="flex items-center justify-between gap-3">
+        <p class="metric-label">Active members</p>
+        <%= ui_icon(:users, classes: "size-4 text-blue-500") %>
+      </div>
+      <p class="metric-value"><%= @members.count { |member| member.active? } %></p>
+      <p class="mt-2 text-sm text-slate-500">Currently available in the live register.</p>
+    </section>
+    <section class="metric-card">
+      <div class="flex items-center justify-between gap-3">
+        <p class="metric-label">Officer holders</p>
+        <%= ui_icon(:badge, classes: "size-4 text-amber-500") %>
+      </div>
+      <p class="metric-value"><%= @members.count { |member| member.active_officer_appointments.any? } %></p>
+      <p class="mt-2 text-sm text-slate-500">Members with at least one officer appointment.</p>
+    </section>
+    <section class="metric-card">
+      <div class="flex items-center justify-between gap-3">
+        <p class="metric-label">Grouped members</p>
+        <%= ui_icon(:folders, classes: "size-4 text-slate-500") %>
+      </div>
+      <p class="metric-value"><%= @members.count { |member| member.groups.any? } %></p>
+      <p class="mt-2 text-sm text-slate-500">Members already placed into working groups.</p>
+    </section>
+    <section class="metric-card">
+      <div class="flex items-center justify-between gap-3">
+        <p class="metric-label">Archived</p>
+        <%= ui_icon(:clock, classes: "size-4 text-slate-500") %>
+      </div>
+      <p class="metric-value"><%= @members.count { |member| member.status == "archived" } %></p>
+      <p class="mt-2 text-sm text-slate-500">Historical members retained for audit visibility.</p>
+    </section>
+  </div>
+
+  <div class="table-shell">
+    <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p class="table-title">Live member register</p>
+        <p class="table-subtitle"><%= pluralize(@members.count, "member") %> in the current organisation register.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <span class="toolbar-chip">Membership classes</span>
+        <span class="toolbar-chip">Groups and roles</span>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <th class="px-6 py-4">Member</th>
+            <th class="px-6 py-4">Membership</th>
+            <th class="px-6 py-4">Groups</th>
+            <th class="px-6 py-4">Roles</th>
+            <th class="px-6 py-4">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% @members.each do |member| %>
+            <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= member_path(member) %>" class="cursor-pointer transition hover:bg-slate-50">
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-3">
+                  <div class="flex size-10 items-center justify-center rounded-xl bg-slate-100 text-sm font-semibold text-slate-700">
+                    <%= member.first_name.first %><%= member.last_name.first %>
+                  </div>
+                  <div>
+                    <p class="font-medium text-slate-900"><%= member.name %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= member.email %></p>
+                  </div>
+                </div>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-600">
+                <div class="space-y-1">
+                  <p><%= member.membership_class&.name || "No active class" %></p>
+                  <div><%= status_badge member.financial_status.humanize, member.financial? ? :green : :amber %></div>
+                </div>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= member.groups.map(&:name).presence&.join(", ") || "No groups" %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= member.role_definitions.map(&:name).presence&.join(", ") || "No active roles" %></td>
+              <td class="px-6 py-4"><%= status_badge member.status.humanize, tone_for_status(member.status) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% else %>
+  <%= render "shared/empty_state",
+    eyebrow: "Members",
+    title: "Start the register with your first volunteer",
+    description: "Create the people who make up the organisation, then layer membership, roles, and groups onto their profile.",
+    action: link_to("Add member", new_member_path, class: "btn-primary") %>
+<% end %>

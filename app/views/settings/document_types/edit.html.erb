@@ -1,0 +1,15 @@
+<%= settings_shell(
+  active_tab: :documents,
+  title: "Edit document type",
+  description: "Update the document classifications used across uploads, search, and AI review.",
+  icon: :folder_open,
+  actions: link_to("Back to documents", settings_documents_path, class: "btn-secondary")
+) do %>
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Document type</p>
+      <p class="table-subtitle">Changes apply immediately to the central document register and future uploads.</p>
+    </div>
+    <%= render "settings/documents/document_type_form", document_type: @document_type %>
+  </section>
+<% end %>

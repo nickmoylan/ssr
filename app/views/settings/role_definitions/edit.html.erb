@@ -1,0 +1,8 @@
+<%= settings_shell(
+  active_tab: :roles,
+  title: "Edit role definition",
+  description: "Any change to the local title or canonical mapping will be reflected across assignments and governance checks.",
+  icon: :shield
+) do %>
+  <%= render "form", role_definition: @role_definition %>
+<% end %>

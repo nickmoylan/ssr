@@ -1,0 +1,13 @@
+Kia ora <%= @member.first_name %>,
+
+You have been assigned to <%= @assignment.operational_role_definition.name %> for <%= @event.title %>.
+
+When: <%= l(@event.starts_at, format: :long) %> to <%= l(@event.ends_at, format: :long) %>
+Status: <%= @assignment.status.humanize %>
+
+Please open the event and confirm whether you can take this role.
+
+Review the assignment here: <%= operational_event_url(@event) %>
+
+Ngā mihi,
+<%= @organization_display_name %>

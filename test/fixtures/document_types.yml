@@ -1,0 +1,53 @@
+constitution:
+  organization: harbour
+  name: Constitution
+  code: constitution
+  description: Constitution and rules documents.
+  active: true
+  system_default: false
+  sort_order: 10
+
+policy:
+  organization: harbour
+  name: Policy
+  code: policy
+  description: Policies and internal standards.
+  active: true
+  system_default: false
+  sort_order: 20
+
+annual_report:
+  organization: harbour
+  name: Annual Report
+  code: annual_report
+  description: Annual reports prepared for an AGM or annual review.
+  active: true
+  system_default: false
+  sort_order: 30
+
+committee_minutes:
+  organization: harbour
+  name: Committee Minutes
+  code: committee_minutes
+  description: Routine committee minutes.
+  active: true
+  system_default: false
+  sort_order: 50
+
+financial_report:
+  organization: harbour
+  name: Financial Report
+  code: financial_report
+  description: Financial statements and reporting packs.
+  active: true
+  system_default: false
+  sort_order: 60
+
+general:
+  organization: harbour
+  name: General
+  code: general
+  description: General shared organisation documents.
+  active: true
+  system_default: true
+  sort_order: 80

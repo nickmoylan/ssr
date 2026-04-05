@@ -1,0 +1,9 @@
+<% page_title "New roster event" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Roster",
+  title: "New event",
+  description: "Create the event first, then add requirements, collect availability, and build the roster from the same screen.",
+  icon: :calendar_check %>
+
+<%= render "form", operational_event: @operational_event %>

@@ -1,0 +1,8 @@
+<%= settings_shell(
+  active_tab: :communications,
+  title: "Add communication template",
+  description: "Build a reusable template that the update composer can apply immediately.",
+  icon: :document
+) do %>
+  <%= render "form", communication_template: @communication_template %>
+<% end %>

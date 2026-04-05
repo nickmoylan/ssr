@@ -1,0 +1,19 @@
+draft_committee_update:
+  organization: harbour
+  communication_template: general_update
+  title: Committee planning note
+  subject: Committee update
+  body: "Please review the open action items before the next committee check-in."
+  status: draft
+  delivery_channel: none
+
+published_officer_update:
+  organization: harbour
+  communication_template: agm_notice
+  publisher: chair
+  title: AGM notice confirmed
+  subject: Notice of Annual General Meeting
+  body: "The AGM notice is confirmed and attached in final form."
+  status: published
+  delivery_channel: email
+  published_at: 2026-04-01 09:00:00

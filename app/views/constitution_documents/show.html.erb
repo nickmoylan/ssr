@@ -1,0 +1,100 @@
+<% page_title @constitution_document.version_label %>
+
+<% header_actions = capture do %>
+  <%= link_to "Edit document", edit_constitution_document_path(@constitution_document), class: "btn-secondary" %>
+  <%= button_to "Extract clauses again", extract_clauses_constitution_document_path(@constitution_document), method: :post, class: "btn-secondary" %>
+  <%= button_to "Refresh findings", refresh_findings_constitution_document_path(@constitution_document), method: :post, class: "btn-primary" %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: @constitution_document.version_label,
+  description: "Effective #{@constitution_document.effective_on.to_fs(:long)} · #{@constitution_document.filename}",
+  icon: :document,
+  actions: header_actions %>
+
+<div class="space-y-6">
+  <section class="app-card p-6">
+    <div class="grid gap-4 md:grid-cols-4">
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Extraction</p>
+        <div class="mt-3"><%= status_badge @constitution_document.extraction_status.humanize, tone_for_status(@constitution_document.extraction_status) %></div>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Clauses</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @clauses.count %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Last extracted</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @constitution_document.extracted_at ? l(@constitution_document.extracted_at, format: :long) : "Not yet" %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Review link</p>
+        <div class="mt-3"><%= link_to "Open matrix", compliance_findings_path, class: "btn-secondary" %></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="app-card">
+    <div class="table-meta-row flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p class="table-title">AI assist</p>
+        <p class="table-subtitle">Use assistive mapping only after the clauses are extracted. Nothing is saved until you confirm the result.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <%= form_with url: ai_runs_path, class: "inline-flex" do %>
+          <%= hidden_field_tag :assistant_name, "constitution_mapper" %>
+          <%= hidden_field_tag :context_type, "ConstitutionDocument" %>
+          <%= hidden_field_tag :context_id, @constitution_document.id %>
+          <%= submit_tag "Suggest mappings", class: "btn-secondary" %>
+        <% end %>
+      </div>
+    </div>
+    <% if @latest_ai_runs.any? %>
+      <div class="divide-y divide-slate-200">
+        <% @latest_ai_runs.each do |ai_run| %>
+          <%= link_to ai_run, class: "block px-5 py-4 transition hover:bg-slate-50" do %>
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-semibold text-slate-900"><%= ai_assistant_label(ai_run.assistant_name) %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= l(ai_run.created_at, format: :long) %></p>
+              </div>
+              <%= status_badge(ai_run.accepted? ? "Accepted" : "Review ready", ai_run.accepted? ? :green : :amber) %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="px-5 py-6 text-sm text-slate-500">No AI mapping review has been run for this document yet.</div>
+    <% end %>
+  </section>
+
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Extracted clauses</p>
+      <p class="table-subtitle">Open any clause to review its wording and manage mappings.</p>
+    </div>
+    <% if @clauses.any? %>
+      <div class="divide-y divide-slate-200">
+        <% @clauses.each do |clause| %>
+          <%= link_to constitution_document_constitution_clause_path(@constitution_document, clause), class: "block px-5 py-4 transition hover:bg-slate-50" do %>
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-sm font-semibold text-slate-900">Clause <%= clause.clause_number %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= clause.heading.presence || truncate(clause.body, length: 120) %></p>
+              </div>
+              <%= status_badge pluralize(clause.clause_mappings.count, "mapping"), :slate %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="p-6">
+        <%= render "shared/empty_state",
+          eyebrow: "Clauses",
+          title: "No clauses have been extracted yet",
+          description: "Run clause extraction to break the document into reviewable records." %>
+      </div>
+    <% end %>
+  </section>
+</div>

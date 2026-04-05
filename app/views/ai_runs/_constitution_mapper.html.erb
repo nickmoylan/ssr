@@ -1,0 +1,45 @@
+<section class="app-card">
+  <div class="table-meta-row">
+    <p class="table-title">Suggested mappings</p>
+    <p class="table-subtitle">Review the suggested clause links before they become real mapping records.</p>
+  </div>
+  <div class="p-5">
+    <%= form_with model: ai_run, class: "space-y-5" do %>
+      <% Array(ai_run.output_payload["mappings"]).each_with_index do |mapping, index| %>
+        <% requirement = @requirement_lookup[mapping["requirement_id"].to_i] %>
+        <div class="subtle-panel px-4 py-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-slate-900"><%= requirement&.title || "Requirement ##{mapping["requirement_id"]}" %></p>
+              <p class="mt-1 text-sm text-slate-500">Clause <%= mapping["clause_number"] %></p>
+            </div>
+            <%= status_badge mapping["status"].to_s.humanize, tone_for_compliance_status(mapping["status"]) %>
+          </div>
+          <div class="mt-4 grid gap-4 md:grid-cols-3">
+            <div>
+              <%= label_tag "ai_run_mappings_#{index}_requirement_id", "Requirement id", class: "label" %>
+              <%= text_field_tag "ai_run[mappings][#{index}][requirement_id]", mapping["requirement_id"], class: form_field_classes %>
+            </div>
+            <div>
+              <%= label_tag "ai_run_mappings_#{index}_clause_number", "Clause number", class: "label" %>
+              <%= text_field_tag "ai_run[mappings][#{index}][clause_number]", mapping["clause_number"], class: form_field_classes %>
+            </div>
+            <div>
+              <%= label_tag "ai_run_mappings_#{index}_status", "Status", class: "label" %>
+              <%= select_tag "ai_run[mappings][#{index}][status]",
+                options_for_select(ClauseMapping::STATUSES.map { |status| [ status.humanize, status ] }, mapping["status"]),
+                class: form_field_classes %>
+            </div>
+          </div>
+          <div class="mt-4">
+            <%= label_tag "ai_run_mappings_#{index}_rationale", "Rationale", class: "label" %>
+            <%= text_area_tag "ai_run[mappings][#{index}][rationale]", mapping["rationale"], rows: 4, class: form_field_classes %>
+          </div>
+        </div>
+      <% end %>
+      <div class="flex justify-end">
+        <%= submit_tag "Save reviewed mappings", class: "btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</section>

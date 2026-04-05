@@ -1,0 +1,140 @@
+<% page_title @member.name %>
+
+<% header_actions = capture do %>
+  <%= link_to "Edit member", edit_member_path(@member), class: "btn-primary" %>
+  <%= button_to "Archive member", member_path(@member), method: :delete, class: "btn-secondary" %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Member profile",
+  title: @member.name,
+  description: "One place for membership, operational roles, officer appointments, and team placement.",
+  actions: header_actions %>
+
+<div class="space-y-6">
+  <section class="app-card p-6">
+    <div class="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
+      <div class="flex items-start gap-4">
+        <div class="flex size-14 items-center justify-center rounded-xl bg-slate-900 text-lg font-semibold text-white">
+          <%= @member.first_name.first %><%= @member.last_name.first %>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="text-xl font-semibold text-slate-900"><%= @member.name %></h2>
+            <%= status_badge @member.status.humanize, tone_for_status(@member.status) %>
+            <%= status_badge @member.financial_status.humanize, @member.financial? ? :green : :amber %>
+          </div>
+          <p class="mt-2 text-sm text-slate-500"><%= @member.email %></p>
+          <p class="mt-1 text-sm text-slate-500"><%= @member.phone.presence || "No phone number recorded" %></p>
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-3 xl:w-[34rem]">
+        <div class="subtle-panel px-4 py-4">
+          <p class="detail-label">Membership</p>
+          <p class="mt-2 text-sm font-semibold text-slate-900"><%= @member.membership_class&.name || "No active membership" %></p>
+          <p class="mt-1 text-sm text-slate-500"><%= @member.membership_eligibility_summary %></p>
+        </div>
+        <div class="subtle-panel px-4 py-4">
+          <p class="detail-label">Roles</p>
+          <p class="mt-2 text-sm font-semibold text-slate-900"><%= pluralize(@member.active_role_assignments.count, "assignment") %></p>
+          <p class="mt-1 text-sm text-slate-500">Operational and local responsibilities</p>
+        </div>
+        <div class="subtle-panel px-4 py-4">
+          <p class="detail-label">Officer posts</p>
+          <p class="mt-2 text-sm font-semibold text-slate-900"><%= pluralize(@member.active_officer_appointments.count, "appointment") %></p>
+          <p class="mt-1 text-sm text-slate-500">Formal governance positions</p>
+        </div>
+      </div>
+    </div>
+
+    <% if @member.notes.present? %>
+      <div class="mt-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm leading-6 text-slate-600">
+        <%= simple_format(@member.notes) %>
+      </div>
+    <% end %>
+  </section>
+
+  <div class="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+    <section class="table-shell">
+      <div class="table-meta-row">
+        <p class="table-title">Assignments and appointments</p>
+        <p class="table-subtitle">Separate operational responsibility from formal officer coverage.</p>
+      </div>
+      <div class="grid gap-0 border-t-0 md:grid-cols-2">
+        <div class="border-b border-slate-200 px-5 py-5 md:border-b-0 md:border-e">
+          <p class="detail-label">Operational roles</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <% if @member.active_role_assignments.any? %>
+              <% @member.active_role_assignments.each do |assignment| %>
+                <%= status_badge assignment.role_definition.name, :blue %>
+              <% end %>
+            <% else %>
+              <p class="text-sm text-slate-500">No current operational roles.</p>
+            <% end %>
+          </div>
+        </div>
+        <div class="px-5 py-5">
+          <p class="detail-label">Officer appointments</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <% if @member.active_officer_appointments.any? %>
+              <% @member.active_officer_appointments.each do |appointment| %>
+                <%= status_badge appointment.role_definition.name, :amber %>
+              <% end %>
+            <% else %>
+              <p class="text-sm text-slate-500">No current officer appointment.</p>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="table-shell">
+      <div class="table-meta-row">
+        <p class="table-title">Record detail</p>
+        <p class="table-subtitle">Live member state and audit context.</p>
+      </div>
+      <div class="px-5">
+        <div class="detail-list">
+          <div class="detail-row">
+            <div>
+              <p class="detail-label">Groups</p>
+              <p class="mt-1 text-sm text-slate-500">Teams this member currently sits within.</p>
+            </div>
+            <div class="flex max-w-sm flex-wrap justify-start gap-2 sm:justify-end">
+              <% if @member.groups.any? %>
+                <% @member.groups.each do |group| %>
+                  <%= status_badge group.name, :slate %>
+                <% end %>
+              <% else %>
+                <p class="text-sm text-slate-500">No groups assigned.</p>
+              <% end %>
+            </div>
+          </div>
+          <div class="detail-row">
+            <div>
+              <p class="detail-label">Eligibility</p>
+              <p class="mt-1 text-sm text-slate-500">Constitution execution rules read this member’s financial standing and membership rights.</p>
+            </div>
+            <div class="space-y-1 text-right">
+              <p class="detail-value"><%= @member.eligible_to_vote? ? "Can vote" : "Cannot vote" %></p>
+              <p class="text-sm text-slate-500"><%= @member.eligible_for_office? ? "Can hold office" : "Cannot hold office" %></p>
+            </div>
+          </div>
+          <div class="detail-row">
+            <div>
+              <p class="detail-label">Created</p>
+              <p class="mt-1 text-sm text-slate-500">When the member record entered the system.</p>
+            </div>
+            <p class="detail-value"><%= @member.created_at.to_fs(:long) %></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <%= render "shared/documents_panel",
+    linkable: @member,
+    can_manage: current_member.can_manage_members?,
+    default_relationship: "attachment" %>
+</div>

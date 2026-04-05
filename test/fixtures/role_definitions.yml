@@ -1,0 +1,77 @@
+chair_role:
+  organization: harbour
+  name: Chair
+  code: chair
+  canonical_kind: chair
+  category: governance
+  description: Formal chair role.
+  officer_role: true
+  elected: true
+  appointable: true
+  sort_order: 10
+  active: true
+
+president_role:
+  organization: harbour
+  name: President
+  code: president
+  canonical_kind: chair
+  category: governance
+  description: Local title mapped to chair.
+  officer_role: true
+  elected: true
+  appointable: true
+  sort_order: 15
+  active: true
+
+secretary_role:
+  organization: harbour
+  name: Secretary
+  code: secretary
+  canonical_kind: secretary
+  category: governance
+  description: Formal secretary role.
+  officer_role: true
+  elected: true
+  appointable: true
+  sort_order: 20
+  active: true
+
+treasurer_role:
+  organization: harbour
+  name: Treasurer
+  code: treasurer
+  canonical_kind: treasurer
+  category: governance
+  description: Formal treasurer role.
+  officer_role: true
+  elected: true
+  appointable: true
+  sort_order: 25
+  active: true
+
+administrator_role:
+  organization: harbour
+  name: Administrator
+  code: administrator
+  canonical_kind: administrator
+  category: local
+  description: Administrative access role.
+  officer_role: false
+  elected: false
+  appointable: true
+  sort_order: 30
+  active: true
+
+committee_role:
+  organization: harbour
+  name: Committee Member
+  code: committee_member
+  canonical_kind: committee_member
+  category: governance
+  description: Governance member role.
+  officer_role: false
+  elected: false
+  appointable: true
+  sort_order: 40
+  active: true

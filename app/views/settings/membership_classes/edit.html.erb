@@ -1,0 +1,8 @@
+<%= settings_shell(
+  active_tab: :membership,
+  title: "Edit membership class",
+  description: "Adjust the rights and presentation of this class, then the member register will reflect the change immediately.",
+  icon: :layers
+) do %>
+  <%= render "form", membership_class: @membership_class %>
+<% end %>

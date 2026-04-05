@@ -1,0 +1,2 @@
+module MembershipClassesHelper
+end

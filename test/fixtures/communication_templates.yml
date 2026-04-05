@@ -1,0 +1,29 @@
+agm_notice:
+  organization: harbour
+  name: AGM notice
+  slug: agm-notice
+  kind: agm_notice
+  subject: Notice of Annual General Meeting
+  body: "We are writing to give formal notice of the upcoming Annual General Meeting.\n\nPlease review the agenda and send apologies to the secretary before the deadline."
+  active: true
+  sort_order: 10
+
+volunteer_callout:
+  organization: harbour
+  name: Volunteer callout
+  slug: volunteer-callout
+  kind: volunteer_callout
+  subject: Volunteer callout for upcoming activities
+  body: "We need volunteer support for the next round of activities.\n\nPlease reply if you can help and note any availability constraints."
+  active: true
+  sort_order: 20
+
+general_update:
+  organization: harbour
+  name: General update
+  slug: general-update
+  kind: member_update
+  subject: Committee update
+  body: "Here is the latest update from the organisation.\n\nWe have included the key decisions and upcoming dates."
+  active: true
+  sort_order: 30

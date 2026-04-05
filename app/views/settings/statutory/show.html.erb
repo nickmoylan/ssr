@@ -1,0 +1,145 @@
+<%= settings_shell(
+  active_tab: :statutory,
+  title: "Statutory records",
+  description: "Maintain the official registered office, contact person history, and the current statutory workload in one place.",
+  icon: :archive
+) do %>
+  <div class="space-y-6">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Current statutory state</p>
+        <p class="table-subtitle">These records support regulator-facing obligations and the compliance dashboard.</p>
+      </div>
+      <div class="grid gap-4 p-4 md:grid-cols-4">
+        <div class="inline-note">
+          <p class="font-medium text-slate-900">Registered office</p>
+          <p class="mt-1 text-slate-500"><%= @current_registered_office ? "Current" : "Missing" %></p>
+        </div>
+        <div class="inline-note">
+          <p class="font-medium text-slate-900">Contact people</p>
+          <p class="mt-1 text-slate-500"><%= pluralize(@current_contact_people.count, "current contact") %></p>
+        </div>
+        <div class="inline-note">
+          <p class="font-medium text-slate-900">Due filings</p>
+          <p class="mt-1 text-slate-500"><%= pluralize(@due_filings.count, "filing") %> need attention.</p>
+        </div>
+        <div class="inline-note">
+          <p class="font-medium text-slate-900">Officer gaps</p>
+          <p class="mt-1 text-slate-500"><%= pluralize(@officer_compliance_gaps.count, "appointment") %> still need compliance detail.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid gap-6 xl:grid-cols-2">
+      <section class="app-card">
+        <div class="table-meta-row">
+          <p class="table-title">Registered office</p>
+          <p class="table-subtitle">Keep the current address and change history visible.</p>
+        </div>
+        <div class="p-5">
+          <% if @current_registered_office %>
+            <div class="subtle-panel px-4 py-4">
+              <p class="text-sm font-semibold text-slate-900">Current office</p>
+              <p class="mt-2 whitespace-pre-line text-sm text-slate-600"><%= @current_registered_office.address %></p>
+              <p class="mt-2 text-sm text-slate-500">Effective <%= l(@current_registered_office.effective_on, format: :long) %></p>
+            </div>
+          <% else %>
+            <div class="subtle-panel px-4 py-4">
+              <p class="text-sm font-medium text-slate-900">No registered office recorded yet.</p>
+            </div>
+          <% end %>
+        </div>
+        <div class="divide-y divide-slate-200 border-t border-slate-200">
+          <% @registered_office_history.each do |record| %>
+            <div class="flex items-center justify-between gap-3 px-5 py-4">
+              <div>
+                <p class="text-sm font-medium text-slate-900"><%= truncate(record.address, length: 80) %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= l(record.effective_on, format: :long) %> to <%= record.ended_on ? l(record.ended_on, format: :long) : "Current" %></p>
+              </div>
+              <%= link_to "Edit", edit_settings_registered_office_record_path(record), class: "btn-secondary" %>
+            </div>
+          <% end %>
+        </div>
+        <div class="border-t border-slate-200 p-5">
+          <%= form_with model: [ :settings, @registered_office_record ], class: "space-y-4" do |form| %>
+            <div>
+              <%= form.label :address, class: "label" %>
+              <%= form.text_area :address, rows: 4, class: form_field_classes %>
+            </div>
+            <div>
+              <%= form.label :effective_on, class: "label" %>
+              <%= form.date_field :effective_on, class: form_field_classes %>
+            </div>
+            <div class="flex justify-end">
+              <%= form.submit "Record office change", class: "btn-primary" %>
+            </div>
+          <% end %>
+        </div>
+      </section>
+
+      <section class="app-card">
+        <div class="table-meta-row">
+          <p class="table-title">Contact people</p>
+          <p class="table-subtitle">Keep the current statutory contacts and their history up to date.</p>
+        </div>
+        <div class="p-5 space-y-3">
+          <% if @current_contact_people.any? %>
+            <% @current_contact_people.each do |record| %>
+              <div class="subtle-panel px-4 py-4">
+                <p class="text-sm font-semibold text-slate-900"><%= record.full_name %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= record.email %> · <%= record.phone.presence || "No phone" %></p>
+                <p class="mt-2 text-sm text-slate-500">Effective <%= l(record.effective_on, format: :long) %></p>
+              </div>
+            <% end %>
+          <% else %>
+            <div class="subtle-panel px-4 py-4">
+              <p class="text-sm font-medium text-slate-900">No current contact person recorded.</p>
+            </div>
+          <% end %>
+        </div>
+        <div class="divide-y divide-slate-200 border-t border-slate-200">
+          <% @contact_person_history.each do |record| %>
+            <div class="flex items-center justify-between gap-3 px-5 py-4">
+              <div>
+                <p class="text-sm font-medium text-slate-900"><%= record.full_name %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= record.email %> · <%= l(record.effective_on, format: :long) %> to <%= record.ended_on ? l(record.ended_on, format: :long) : "Current" %></p>
+              </div>
+              <%= link_to "Edit", edit_settings_contact_person_record_path(record), class: "btn-secondary" %>
+            </div>
+          <% end %>
+        </div>
+        <div class="border-t border-slate-200 p-5">
+          <%= form_with model: [ :settings, @contact_person_record ], class: "grid gap-4 lg:grid-cols-2" do |form| %>
+            <div>
+              <%= form.label :member_id, "Member", class: "label" %>
+              <%= form.select :member_id, options_from_collection_for_select(current_organization.members.active.alphabetically, :id, :name), { include_blank: "External contact" }, class: form_field_classes %>
+            </div>
+            <div>
+              <%= form.label :full_name, class: "label" %>
+              <%= form.text_field :full_name, class: form_field_classes %>
+            </div>
+            <div>
+              <%= form.label :email, class: "label" %>
+              <%= form.email_field :email, class: form_field_classes %>
+            </div>
+            <div>
+              <%= form.label :phone, class: "label" %>
+              <%= form.telephone_field :phone, class: form_field_classes %>
+            </div>
+            <div class="lg:col-span-2">
+              <%= form.label :address, class: "label" %>
+              <%= form.text_area :address, rows: 3, class: form_field_classes %>
+            </div>
+            <div>
+              <%= form.label :effective_on, class: "label" %>
+              <%= form.date_field :effective_on, class: form_field_classes %>
+            </div>
+            <div class="flex items-end">
+              <%= form.submit "Record contact person", class: "btn-primary w-full md:w-auto" %>
+            </div>
+          <% end %>
+        </div>
+      </section>
+    </div>
+  </div>
+<% end %>

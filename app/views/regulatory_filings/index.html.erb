@@ -1,0 +1,64 @@
+<% page_title "Filings" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: "Filings",
+  description: "Track annual returns, financial statements, and other regulator-facing obligations without pretending the regulator integration already exists.",
+  icon: :file_stack,
+  actions: link_to("New filing", new_regulatory_filing_path, class: "btn-primary") %>
+
+<section class="app-card">
+  <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <p class="table-title">Filing register</p>
+      <p class="table-subtitle">Keep due dates, documents, and submission state visible in one place.</p>
+    </div>
+    <%= form_with url: regulatory_filings_path, method: :get, class: "grid gap-3 xl:grid-cols-[minmax(0,1fr)_220px_180px_160px_160px_auto]" do |form| %>
+      <%= form.text_field :query, value: params[:query], placeholder: "Search filings", class: form_field_classes %>
+      <%= form.select :filing_type, options_for_select([ ["All types", nil] ] + filing_type_options, params[:filing_type]), {}, class: form_field_classes %>
+      <%= form.select :status, options_for_select([ ["All statuses", nil] ] + RegulatoryFiling::STATUSES.map { |status| [ status.humanize, status ] }, params[:status]), {}, class: form_field_classes %>
+      <%= form.date_field :from, value: params[:from], class: form_field_classes %>
+      <%= form.date_field :to, value: params[:to], class: form_field_classes %>
+      <div class="flex gap-2">
+        <%= form.submit "Filter", class: "btn-secondary w-full md:w-auto" %>
+        <%= link_to "Clear", regulatory_filings_path, class: "btn-secondary w-full md:w-auto" %>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @regulatory_filings.any? %>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <th class="px-6 py-4">Filing</th>
+            <th class="px-6 py-4">Period</th>
+            <th class="px-6 py-4">Due</th>
+            <th class="px-6 py-4">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% @regulatory_filings.each do |filing| %>
+            <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= regulatory_filing_path(filing) %>" class="cursor-pointer transition hover:bg-slate-50">
+              <td class="px-6 py-4">
+                <p class="font-medium text-slate-900"><%= filing.filing_type.humanize %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= filing.reference_number.presence || "No reference recorded yet" %></p>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= l(filing.period_start, format: :long) %> to <%= l(filing.period_end, format: :long) %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= l(filing.due_on, format: :long) %></td>
+              <td class="px-6 py-4"><%= status_badge filing.due_state.humanize, tone_for_status(filing.due_state) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="p-6">
+      <%= render "shared/empty_state",
+        eyebrow: "Filings",
+        title: "No filings tracked yet",
+        description: "Create the first filing record so due dates and submission state stop living in calendars and inboxes.",
+        action: link_to("New filing", new_regulatory_filing_path, class: "btn-primary") %>
+    </div>
+  <% end %>
+</section>

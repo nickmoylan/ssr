@@ -1,0 +1,19 @@
+current_contact:
+  organization: harbour
+  member: secretary
+  full_name: Hana Paku
+  email: secretary@harbourvolunteers.org.nz
+  phone: 021 555 0102
+  address: "12 Wharf Road\nAuckland 1010"
+  effective_on: 2026-01-01
+  created_by: chair
+
+former_contact:
+  organization: harbour
+  full_name: Previous Contact
+  email: previous@harbourvolunteers.org.nz
+  phone: 021 555 0198
+  address: "8 Harbour Lane\nAuckland 1010"
+  effective_on: 2025-01-01
+  ended_on: 2025-12-31
+  created_by: chair

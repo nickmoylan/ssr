@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COVERAGE=1 HOME=/tmp bundle exec rails test "$@"

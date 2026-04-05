@@ -1,0 +1,263 @@
+<% page_title @capture_session.title_for_display %>
+
+<% header_actions = capture do %>
+  <%= link_to "Edit capture details", edit_capture_session_path(@capture_session), class: "btn-secondary" %>
+  <% if @capture_session.latest_recording.present? && @capture_session.transcription_ready? %>
+    <%= button_to "Queue transcript", transcribe_capture_session_path(@capture_session), method: :post, class: "btn-secondary" %>
+  <% end %>
+  <% if @capture_session.ready_for_reconstruction? %>
+    <%= button_to "Reconstruct with AI",
+      ai_runs_path(
+        assistant_name: "meeting_reconstructor",
+        context_type: "CaptureSession",
+        context_id: @capture_session.id
+      ),
+      method: :post,
+      class: "btn-primary" %>
+  <% end %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance capture",
+  title: @capture_session.title_for_display,
+  description: [ @capture_session.meeting&.title || "Meeting to be created on review", @capture_session.started_at.to_fs(:long) ].join(" · "),
+  actions: header_actions %>
+
+<div class="space-y-6">
+  <section class="app-card p-5">
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Sync</p>
+        <div class="mt-3 flex items-center gap-3">
+          <p class="text-base font-semibold text-slate-900"><%= @capture_session.sync_label %></p>
+          <%= status_badge @capture_session.sync_label, @capture_session.synced? ? :green : :amber %>
+        </div>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Transcript</p>
+        <div class="mt-3 flex items-center gap-3">
+          <p class="text-base font-semibold text-slate-900"><%= @capture_session.transcript_status.humanize %></p>
+          <%= status_badge @capture_session.transcript_status.humanize, tone_for_status(@capture_session.transcript_status) %>
+        </div>
+        <p class="mt-1 text-sm text-slate-500"><%= @capture_session.transcription_ready? ? "Automatic transcription is available." : @capture_session.transcription_unavailable_reason %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Raw notes</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= pluralize(@capture_session.meeting_inputs.count, "entry") %></p>
+        <p class="mt-1 text-sm text-slate-500">Fast notes captured before structuring.</p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Minutes</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @minute_records.first&.version_label || "Not created" %></p>
+        <p class="mt-1 text-sm text-slate-500"><%= @minute_records.first&.state&.humanize || "Needs reconstruction review" %></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Quick notes</p>
+        <p class="table-subtitle">Capture now, structure later. Notes stay in chronological order so the transcript and minute draft have real context.</p>
+      </div>
+      <div class="divide-y divide-slate-200">
+        <% if @capture_session.meeting_inputs.any? %>
+          <% @capture_session.meeting_inputs.each do |meeting_input| %>
+            <%= form_with model: [ @capture_session, meeting_input ], class: "px-5 py-4 space-y-3" do |form| %>
+              <div class="grid gap-3 md:grid-cols-[140px_120px_minmax(0,1fr)_auto]">
+                <div>
+                  <%= form.label :captured_at, "Captured", class: "label" %>
+                  <%= form.datetime_local_field :captured_at, class: form_field_classes %>
+                </div>
+                <div>
+                  <%= form.label :input_kind, "Type", class: "label" %>
+                  <%= form.select :input_kind, options_for_select(MeetingInput::INPUT_KINDS.map { |kind| [ kind.humanize, kind ] }, meeting_input.input_kind), {}, class: form_field_classes %>
+                </div>
+                <div>
+                  <%= form.label :content, class: "label" %>
+                  <%= form.text_area :content, rows: 3, class: form_field_classes %>
+                </div>
+                <div class="flex items-end gap-2">
+                  <%= form.submit "Save", class: "btn-secondary" %>
+                  <%= link_to "Remove", capture_session_meeting_input_path(@capture_session, meeting_input), data: { turbo_method: :delete }, class: "btn-secondary" %>
+                </div>
+              </div>
+            <% end %>
+          <% end %>
+        <% else %>
+          <div class="px-5 py-6 text-sm text-slate-500">No notes have been added yet.</div>
+        <% end %>
+      </div>
+      <div class="border-t border-slate-200 px-5 py-5">
+        <%= form_with model: [ @capture_session, @meeting_input ], class: "grid gap-4 md:grid-cols-[140px_140px_minmax(0,1fr)_auto]" do |form| %>
+          <div>
+            <%= form.label :captured_at, "Captured", class: "label" %>
+            <%= form.datetime_local_field :captured_at, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :input_kind, "Type", class: "label" %>
+            <%= form.select :input_kind, options_for_select(MeetingInput::INPUT_KINDS.map { |kind| [ kind.humanize, kind ] }), {}, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :content, class: "label" %>
+            <%= form.text_area :content, rows: 3, class: form_field_classes, placeholder: "Short note, named decision, or follow-up detail" %>
+          </div>
+          <div class="flex items-end">
+            <%= form.submit "Add note", class: "btn-primary w-full md:w-auto" %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Audio and transcript</p>
+        <p class="table-subtitle">Audio is stored centrally. Transcript processing stays explicit, visible, and retryable.</p>
+      </div>
+      <div class="space-y-4 p-5">
+        <div class="inline-note <%= @capture_session.transcription_ready? ? "border-blue-200 bg-blue-50 text-blue-800" : "border-amber-200 bg-amber-50 text-amber-800" %>">
+          <% if @capture_session.transcription_ready? %>
+            Automatic transcription is ready. Queue it after audio is attached, or paste a transcript manually if you already have one.
+          <% else %>
+            <%= @capture_session.transcription_unavailable_reason %> You can still paste a transcript manually and continue the capture review flow.
+            <%= link_to "Open AI settings", settings_ai_path, class: "ml-1 font-medium underline underline-offset-2" if current_member.can_manage_members? %>
+          <% end %>
+        </div>
+
+        <% if @capture_session.meeting_recordings.any? %>
+          <% @capture_session.meeting_recordings.latest.each do |recording| %>
+            <div class="subtle-panel px-4 py-4 space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900"><%= recording.source_kind.humanize %> audio</p>
+                  <p class="mt-1 text-sm text-slate-500"><%= recording.recorded_at.to_fs(:long) %></p>
+                </div>
+                <div class="flex gap-2">
+                  <% if recording.audio.attached? %>
+                    <%= link_to "Download", rails_blob_path(recording.audio, disposition: "attachment"), class: "btn-secondary" %>
+                  <% end %>
+                  <%= link_to "Remove", capture_session_meeting_recording_path(@capture_session, recording), data: { turbo_method: :delete }, class: "btn-secondary" %>
+                </div>
+              </div>
+              <audio controls class="w-full">
+                <source src="<%= url_for(recording.audio) %>">
+              </audio>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="text-sm text-slate-500">No audio has been saved yet.</div>
+        <% end %>
+
+        <%= form_with model: [ @capture_session, @meeting_recording ], class: "space-y-3" do |form| %>
+          <div>
+            <%= form.label :audio, "Attach audio file", class: "label" %>
+            <%= form.file_field :audio, accept: "audio/*", class: form_field_classes %>
+          </div>
+          <div class="flex justify-end">
+            <%= form.submit "Add audio", class: "btn-secondary" %>
+          </div>
+        <% end %>
+
+        <% if @latest_transcript.present? %>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-semibold text-slate-900">Transcript status</p>
+                <p class="mt-1 text-sm text-slate-500"><%= @latest_transcript.provider_name.presence || "Configured transcription provider" %></p>
+              </div>
+              <div class="flex gap-2">
+                <%= status_badge @latest_transcript.status.humanize, tone_for_status(@latest_transcript.status) %>
+                <% if @latest_transcript.failed? %>
+                  <%= button_to "Retry", retry_capture_session_meeting_transcript_path(@capture_session, @latest_transcript), method: :post, class: "btn-secondary" %>
+                <% end %>
+                <%= link_to "Edit", edit_capture_session_meeting_transcript_path(@capture_session, @latest_transcript), class: "btn-secondary" if @latest_transcript.content.present? %>
+              </div>
+            </div>
+            <% if @latest_transcript.error_message.present? %>
+              <div class="inline-note border-rose-200 bg-rose-50 text-rose-700"><%= @latest_transcript.error_message %></div>
+            <% end %>
+            <% if @latest_transcript.content.present? %>
+              <p class="text-sm leading-6 text-slate-700"><%= truncate(@latest_transcript.content, length: 900) %></p>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="inline-note">Queue transcription after audio is attached, or paste a transcript manually if it already exists. Nothing is transcribed automatically.</div>
+        <% end %>
+
+        <% if @capture_session.latest_recording.present? && (@latest_transcript.blank? || @latest_transcript.failed?) %>
+          <section class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+            <div>
+              <p class="text-sm font-semibold text-slate-900">Paste transcript manually</p>
+              <p class="mt-1 text-sm text-slate-500">Use this when transcription is unavailable or when you already have a transcript prepared elsewhere. It stays editable before reconstruction.</p>
+            </div>
+            <%= form_with model: [ @capture_session, MeetingTranscript.new ], class: "space-y-3" do |form| %>
+              <div>
+                <%= form.label :content, "Transcript text", class: "label" %>
+                <%= form.text_area :content, rows: 8, class: form_field_classes, placeholder: "Paste the transcript text here" %>
+              </div>
+              <div class="flex justify-end">
+                <%= form.submit "Save transcript manually", class: "btn-secondary" %>
+              </div>
+            <% end %>
+          </section>
+        <% end %>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid gap-6 xl:grid-cols-[1fr_1fr]">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Minutes lifecycle</p>
+        <p class="table-subtitle">Minutes stay versioned, explicit, and reviewable. Nothing is overwritten.</p>
+      </div>
+      <div class="divide-y divide-slate-200">
+        <% if @minute_records.any? %>
+          <% @minute_records.each do |minute_record| %>
+            <%= link_to minute_record, class: "block px-5 py-4 transition hover:bg-slate-50" do %>
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="font-medium text-slate-900"><%= minute_record.title %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= minute_record.version_label %> · <%= minute_record.created_by.name %></p>
+                </div>
+                <%= status_badge minute_record.state.humanize, tone_for_status(minute_record.state) %>
+              </div>
+            <% end %>
+          <% end %>
+        <% else %>
+          <div class="px-5 py-6 text-sm text-slate-500">No structured minutes have been created from this capture yet.</div>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">What happens next</p>
+        <p class="table-subtitle">Follow the real workflow from raw capture to structured governance record.</p>
+      </div>
+      <div class="space-y-3 p-5">
+        <div class="selection-card">
+          <div>
+            <p class="font-medium text-slate-900">1. Sync the raw capture</p>
+            <p class="mt-1 text-sm text-slate-500">Notes and audio are persisted first so nothing is lost.</p>
+          </div>
+          <%= status_badge @capture_session.synced? ? "Done" : "Pending", @capture_session.synced? ? :green : :amber %>
+        </div>
+        <div class="selection-card">
+          <div>
+            <p class="font-medium text-slate-900">2. Transcribe audio</p>
+            <p class="mt-1 text-sm text-slate-500">The transcript stays editable and retryable.</p>
+          </div>
+          <%= status_badge @capture_session.transcript_status.humanize, tone_for_status(@capture_session.transcript_status) %>
+        </div>
+        <div class="selection-card">
+          <div>
+            <p class="font-medium text-slate-900">3. Review AI reconstruction</p>
+            <p class="mt-1 text-sm text-slate-500">Nothing is applied until you confirm the meeting, minutes, decisions, and actions.</p>
+          </div>
+          <%= status_badge @capture_session.minute_records.any? ? "Created" : (@capture_session.ready_for_reconstruction? ? "Ready" : "Waiting"), @capture_session.minute_records.any? ? :green : (@capture_session.ready_for_reconstruction? ? :blue : :amber) %>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

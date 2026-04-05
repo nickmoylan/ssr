@@ -1,0 +1,8 @@
+<% page_title "Edit role" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Configuration",
+  title: "Edit #{@role_definition.name}",
+  description: "Keep the role model tidy so assignments, officer appointments, and permissions remain understandable." %>
+
+<%= render "form", role_definition: @role_definition %>

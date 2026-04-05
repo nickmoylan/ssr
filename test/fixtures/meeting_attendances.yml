@@ -1,0 +1,12 @@
+chair_present:
+  organization: harbour
+  meeting: april_committee
+  member: chair
+  present: true
+
+secretary_proxy:
+  organization: harbour
+  meeting: april_committee
+  member: secretary
+  proxy_for_member: volunteer
+  present: true

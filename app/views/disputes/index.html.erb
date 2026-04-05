@@ -1,0 +1,70 @@
+<% page_title "Disputes" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: "Disputes",
+  description: "Track complaints, notice steps, responses, and outcomes in one procedural record.",
+  icon: :gavel,
+  actions: link_to("Open dispute", new_dispute_path, class: "btn-primary") %>
+
+<section class="app-card">
+  <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <p class="table-title">Dispute register</p>
+      <p class="table-subtitle">Keep natural justice steps visible and tied to the records they affect.</p>
+    </div>
+    <%= form_with url: disputes_path, method: :get, class: "grid gap-3 md:grid-cols-[minmax(0,1fr)_220px_auto]" do |form| %>
+      <%= form.text_field :query, value: params[:query], placeholder: "Search disputes", class: form_field_classes %>
+      <%= form.select :status, options_for_select([ ["All statuses", nil] ] + dispute_status_options, params[:status]), {}, class: form_field_classes %>
+      <div class="flex gap-2">
+        <%= form.submit "Filter", class: "btn-secondary w-full md:w-auto" %>
+        <%= link_to "Clear", disputes_path, class: "btn-secondary w-full md:w-auto" %>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @disputes.any? %>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <th class="px-6 py-4">Dispute</th>
+            <th class="px-6 py-4">Opened</th>
+            <th class="px-6 py-4">Next step</th>
+            <th class="px-6 py-4">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% @disputes.each do |dispute| %>
+            <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= dispute_path(dispute) %>" class="cursor-pointer transition hover:bg-slate-50">
+              <td class="px-6 py-4">
+                <p class="font-medium text-slate-900"><%= dispute.title %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= dispute.created_by.name %> · <%= truncate(dispute.summary, length: 96) %></p>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= l(dispute.opened_at.to_date, format: :long) %></td>
+              <td class="px-6 py-4 text-sm text-slate-600">
+                <% if dispute.next_due_step %>
+                  <%= dispute.next_due_step.title %>
+                  <% if dispute.next_due_step.due_on.present? %>
+                    <span class="block text-xs text-slate-500">Due <%= l(dispute.next_due_step.due_on, format: :long) %></span>
+                  <% end %>
+                <% else %>
+                  No pending steps
+                <% end %>
+              </td>
+              <td class="px-6 py-4"><%= status_badge dispute.status.humanize, tone_for_status(dispute.status) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="p-6">
+      <%= render "shared/empty_state",
+        eyebrow: "Disputes",
+        title: "No disputes recorded",
+        description: "Open a dispute when the organisation needs a formal procedural record for a complaint or conduct issue.",
+        action: link_to("Open dispute", new_dispute_path, class: "btn-primary") %>
+    </div>
+  <% end %>
+</section>

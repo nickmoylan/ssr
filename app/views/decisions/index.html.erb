@@ -1,0 +1,122 @@
+<% page_title "Decisions" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Decisions",
+  title: "Register",
+  description: "Track the full approval path for decisions, whether they came from a meeting or an async committee process.",
+  icon: :scale,
+  actions: link_to("Record decision", new_decision_path, class: "btn-primary") %>
+
+<% if @decisions.any? %>
+  <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section class="metric-card">
+      <div class="flex items-center justify-between gap-3">
+        <p class="metric-label">Pending</p>
+        <%= ui_icon(:clock, classes: "size-4 text-amber-500") %>
+      </div>
+      <p class="metric-value"><%= @decisions.count(&:pending_approval?) %></p>
+      <p class="mt-2 text-sm text-slate-500">Still waiting on approver responses.</p>
+    </section>
+    <section class="metric-card">
+      <div class="flex items-center justify-between gap-3">
+        <p class="metric-label">Approved</p>
+        <%= ui_icon(:check, classes: "size-4 text-emerald-500") %>
+      </div>
+      <p class="metric-value"><%= @decisions.count(&:approved?) %></p>
+      <p class="mt-2 text-sm text-slate-500">Completed with full approval recorded.</p>
+    </section>
+    <section class="metric-card">
+      <div class="flex items-center justify-between gap-3">
+        <p class="metric-label">Async</p>
+        <%= ui_icon(:scale, classes: "size-4 text-slate-500") %>
+      </div>
+      <p class="metric-value"><%= @decisions.count { |decision| decision.meeting_id.blank? } %></p>
+      <p class="mt-2 text-sm text-slate-500">Run outside a meeting record.</p>
+    </section>
+    <section class="metric-card">
+      <div class="flex items-center justify-between gap-3">
+        <p class="metric-label">Meeting linked</p>
+        <%= ui_icon(:calendar, classes: "size-4 text-blue-500") %>
+      </div>
+      <p class="metric-value"><%= @decisions.count { |decision| decision.meeting_id.present? } %></p>
+      <p class="mt-2 text-sm text-slate-500">Connected to a specific governance meeting.</p>
+    </section>
+  </div>
+
+  <div class="table-shell">
+    <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p class="table-title">Decision register</p>
+        <p class="table-subtitle"><%= pluralize(@decisions.count, "decision") %> recorded across meetings and async governance work.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <span class="toolbar-chip">Approval workflow</span>
+        <span class="toolbar-chip">Meeting-linked</span>
+      </div>
+    </div>
+    <div class="border-t border-slate-200 px-5 py-4">
+      <%= form_with url: decisions_path, method: :get, class: "grid gap-4 md:grid-cols-4 xl:grid-cols-[minmax(0,1fr)_160px_160px_160px_auto]" do %>
+        <div>
+          <%= label_tag :group_id, "Group", class: "label" %>
+          <%= select_tag :group_id, options_from_collection_for_select(@groups, :id, :name, params[:group_id]), include_blank: "All groups", class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :status, "Status", class: "label" %>
+          <%= select_tag :status, options_for_select(Decision::STATUSES.map { |status| [ status.humanize, status ] }, params[:status]), include_blank: "All statuses", class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :from, "From", class: "label" %>
+          <%= date_field_tag :from, params[:from], class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :to, "To", class: "label" %>
+          <%= date_field_tag :to, params[:to], class: form_field_classes %>
+        </div>
+        <div class="flex items-end gap-2">
+          <%= submit_tag "Filter", class: "btn-secondary" %>
+          <%= link_to "Reset", decisions_path, class: "btn-secondary" %>
+        </div>
+      <% end %>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <th class="px-6 py-4">Decision</th>
+            <th class="px-6 py-4">Group</th>
+            <th class="px-6 py-4">Meeting</th>
+            <th class="px-6 py-4">Approvals</th>
+            <th class="px-6 py-4">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% @decisions.each do |decision| %>
+            <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= decision_path(decision) %>" class="cursor-pointer transition hover:bg-slate-50">
+              <td class="px-6 py-4">
+                <div class="flex items-start gap-3">
+                  <div class="mt-0.5 flex size-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                    <%= ui_icon(:scale, classes: "size-4") %>
+                  </div>
+                  <div>
+                    <p class="font-medium text-slate-900"><%= decision.title %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= decision.proposed_on.to_fs(:long) %> by <%= decision.creator.name %></p>
+                  </div>
+                </div>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= decision.group&.name || "Organisation-wide" %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= decision.meeting&.title || "Async" %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= pluralize(decision.decision_approvals.count, "approver") %></td>
+              <td class="px-6 py-4"><%= status_badge decision.status.humanize, tone_for_status(decision.status) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% else %>
+  <%= render "shared/empty_state",
+    eyebrow: "Decisions",
+    title: "Capture the first formal decision",
+    description: "Once decisions are recorded here, approvals and follow-up actions stay connected.",
+    action: link_to("Record decision", new_decision_path, class: "btn-primary") %>
+<% end %>

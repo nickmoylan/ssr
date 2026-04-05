@@ -1,0 +1,11 @@
+chair_governance:
+  organization: harbour
+  group: governance
+  member: chair
+  title: Convener
+
+volunteer_events:
+  organization: harbour
+  group: events
+  member: volunteer
+  title: Helper

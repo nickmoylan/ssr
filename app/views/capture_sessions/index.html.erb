@@ -1,0 +1,100 @@
+<% page_title "Capture" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance",
+  title: "Capture",
+  description: "Record meetings quickly, keep offline drafts safe, and move from rough notes to structured governance records when you are ready.",
+  icon: :mic,
+  actions: link_to("Record meeting", new_capture_session_path, class: "btn-primary") %>
+
+<div class="space-y-6">
+  <section class="app-card p-5">
+    <div class="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+      <div class="space-y-3">
+        <p class="table-title">Quick actions</p>
+        <p class="table-subtitle">These are the fastest paths for mobile-first governance capture.</p>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <%= link_to new_capture_session_path, class: "selection-card px-4 py-4 hover:border-blue-200 hover:bg-blue-50/60" do %>
+            <%= ui_icon(:mic, classes: "size-5 text-blue-600") %>
+            <span>
+              <span class="block font-medium text-slate-900">Record meeting</span>
+              <span class="mt-1 block text-sm text-slate-500">Open the low-friction capture flow for notes and audio.</span>
+            </span>
+          <% end %>
+          <%= link_to notifications_path, class: "selection-card px-4 py-4 hover:border-blue-200 hover:bg-blue-50/60" do %>
+            <%= ui_icon(:bell, classes: "size-5 text-blue-600") %>
+            <span>
+              <span class="block font-medium text-slate-900">Review notifications</span>
+              <span class="mt-1 block text-sm text-slate-500">Stay on top of transcript review, approvals, and overdue follow-up.</span>
+            </span>
+          <% end %>
+        </div>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Your current queue</p>
+        <div class="mt-4 grid gap-3 sm:grid-cols-3">
+          <div>
+            <p class="text-2xl font-semibold text-slate-900"><%= @capture_sessions.count { |capture_session| capture_session.status == "draft" } %></p>
+            <p class="mt-1 text-sm text-slate-500">Draft</p>
+          </div>
+          <div>
+            <p class="text-2xl font-semibold text-slate-900"><%= @capture_sessions.count { |capture_session| capture_session.transcript_status == "processing" } %></p>
+            <p class="mt-1 text-sm text-slate-500">Transcribing</p>
+          </div>
+          <div>
+            <p class="text-2xl font-semibold text-slate-900"><%= @capture_sessions.count(&:ready_for_reconstruction?) %></p>
+            <p class="mt-1 text-sm text-slate-500">Ready for review</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <% if @capture_sessions.any? %>
+    <section class="table-shell">
+      <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p class="table-title">Recent captures</p>
+          <p class="table-subtitle"><%= pluralize(@capture_sessions.count, "capture session") %> across raw notes, transcripts, and minutes review.</p>
+        </div>
+        <%= form_with url: capture_sessions_path, method: :get, class: "flex flex-wrap gap-2" do %>
+          <%= select_tag :status, options_for_select(CaptureSession::STATUSES.map { |status| [ status.humanize, status ] }, params[:status]), include_blank: "All sync states", class: form_field_classes %>
+          <%= submit_tag "Filter", class: "btn-secondary" %>
+        <% end %>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead class="bg-slate-50">
+            <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+              <th class="px-6 py-4">Capture</th>
+              <th class="px-6 py-4">Meeting</th>
+              <th class="px-6 py-4">Sync</th>
+              <th class="px-6 py-4">Transcript</th>
+              <th class="px-6 py-4">Minutes</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% @capture_sessions.each do |capture_session| %>
+              <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= capture_session_path(capture_session) %>" class="cursor-pointer transition hover:bg-slate-50">
+                <td class="px-6 py-4">
+                  <p class="font-medium text-slate-900"><%= capture_session.title_for_display %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= capture_session.created_by.name %> · <%= l(capture_session.started_at, format: :long) %></p>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-600"><%= capture_session.meeting&.title || "Create on review" %></td>
+                <td class="px-6 py-4"><%= status_badge capture_session.sync_label, capture_session.synced? ? :green : :amber %></td>
+                <td class="px-6 py-4"><%= status_badge capture_session.transcript_status.humanize, tone_for_status(capture_session.transcript_status) %></td>
+                <td class="px-6 py-4 text-sm text-slate-600"><%= capture_session.minute_records.any? ? capture_session.minute_records.latest.first.version_label : "Not created" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  <% else %>
+    <%= render "shared/empty_state",
+      eyebrow: "Capture",
+      title: "Start the first governance capture",
+      description: "Record notes and audio first, then turn them into structured minutes, decisions, and actions once the meeting is over.",
+      action: link_to("Record meeting", new_capture_session_path, class: "btn-primary") %>
+  <% end %>
+</div>

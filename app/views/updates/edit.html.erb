@@ -1,0 +1,10 @@
+<% page_title "Edit Update" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Communications",
+  title: "Edit draft",
+  description: "Refine the message, confirm the audience, then preview before publishing.",
+  icon: :megaphone %>
+
+<%= render "ai_draft_panel" %>
+<%= render "form", update: @update %>

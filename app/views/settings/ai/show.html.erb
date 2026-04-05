@@ -1,0 +1,138 @@
+<%= settings_shell(
+  active_tab: :ai,
+  title: "AI settings",
+  description: "Keep assistive features simple, reviewable, and safely under human control.",
+  icon: :sparkles
+) do %>
+  <div class="inline-note border-blue-200 bg-blue-50 text-blue-800">
+    AI output in this product is always assistive. Review and confirmation stay with people before any real change or decision.
+  </div>
+
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Readiness</p>
+      <p class="table-subtitle">The assist layer only runs when the organisation enables it and a real AI provider key is configured.</p>
+    </div>
+    <div class="grid gap-4 p-4 md:grid-cols-3">
+      <div class="inline-note">
+        <p class="font-medium text-slate-900">Provider</p>
+        <p class="mt-1 text-slate-500">
+          <% if settings_resolver.ai_provider_configured? %>
+            Configured via <%= settings_resolver.ai_provider_source %>.
+          <% else %>
+            Not configured.
+          <% end %>
+        </p>
+      </div>
+      <div class="inline-note">
+        <p class="font-medium text-slate-900">Recent runs</p>
+        <p class="mt-1 text-slate-500"><%= pluralize(@recent_ai_runs.count, "stored review") %> available now.</p>
+      </div>
+      <div class="inline-note">
+        <p class="font-medium text-slate-900">Usage model</p>
+        <p class="mt-1 text-slate-500">Inline assist only. No chat box, no silent save, no silent send.</p>
+      </div>
+    </div>
+  </section>
+
+  <%= render "shared/form_errors", record: @ai_setting %>
+  <%= form_with model: @ai_setting, url: settings_ai_path, method: :patch do |form| %>
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Assistive features</h2>
+        <p class="mt-1 text-sm text-slate-500">Enable only the kinds of help the organisation is ready to review and use.</p>
+      </div>
+      <div class="form-section-body">
+        <div class="grid gap-5 border-b border-slate-200 pb-5 md:grid-cols-2">
+          <div>
+            <%= form.label :provider_name, "Provider", class: "label" %>
+            <%= form.select :provider_name, AiSetting::PROVIDERS.map { |provider| [ provider.humanize, provider ] }, {}, class: form_field_classes %>
+            <p class="hint">Only real providers belong here. This product never fabricates AI output.</p>
+          </div>
+          <div>
+            <%= form.label :provider_model, "Model", class: "label" %>
+            <%= form.text_field :provider_model, class: form_field_classes, placeholder: "gpt-4o-mini" %>
+            <p class="hint">Choose the model to use for assistive runs in this organisation.</p>
+          </div>
+        </div>
+        <div class="grid gap-5 border-b border-slate-200 py-5 md:grid-cols-2">
+          <div>
+            <%= form.label :provider_api_key, "Provider API key", class: "label" %>
+            <%= form.password_field :provider_api_key, value: nil, class: form_field_classes, autocomplete: "new-password", placeholder: (@ai_setting.provider_api_key_configured? ? "Stored securely. Leave blank to keep it." : "Paste a real provider key") %>
+            <p class="hint">
+              <% if @ai_setting.provider_api_key_configured? %>
+                A key is already stored securely for this organisation. Leave this blank to keep it unchanged.
+              <% else %>
+                Store a real provider key here if you want AI assist to run without relying on environment configuration.
+              <% end %>
+            </p>
+          </div>
+          <label class="selection-card">
+            <%= form.check_box :clear_provider_api_key, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900">Remove stored key</span>
+              <span class="mt-1 block text-sm text-slate-500">Clear the organisation-specific key and fall back to environment configuration if one exists.</span>
+            </span>
+          </label>
+        </div>
+        <div class="grid gap-3 md:grid-cols-2">
+          <label class="selection-card">
+            <%= form.check_box :enabled, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900">AI enabled</span>
+              <span class="mt-1 block text-sm text-slate-500">Master switch for assistive features in this organisation.</span>
+            </span>
+          </label>
+          <label class="selection-card">
+            <%= form.check_box :drafting_enabled, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900">Drafting help</span>
+              <span class="mt-1 block text-sm text-slate-500">Allow draft suggestions for written material.</span>
+            </span>
+          </label>
+          <label class="selection-card">
+            <%= form.check_box :summaries_enabled, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900">Summaries</span>
+              <span class="mt-1 block text-sm text-slate-500">Allow review-ready summaries of longer records.</span>
+            </span>
+          </label>
+          <label class="selection-card">
+            <%= form.check_box :analysis_enabled, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900">Analysis support</span>
+              <span class="mt-1 block text-sm text-slate-500">Allow assistive analysis where a human still confirms the result.</span>
+            </span>
+          </label>
+        </div>
+      </div>
+      <div class="form-section-footer">
+        <%= form.submit "Save AI settings", class: "btn-primary" %>
+      </div>
+    </section>
+  <% end %>
+
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Recent AI reviews</p>
+      <p class="table-subtitle">Every AI output is stored until a person accepts it.</p>
+    </div>
+    <% if @recent_ai_runs.any? %>
+      <div class="divide-y divide-slate-200">
+        <% @recent_ai_runs.each do |ai_run| %>
+          <%= link_to ai_run, class: "block px-5 py-4 transition hover:bg-slate-50" do %>
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-semibold text-slate-900"><%= ai_assistant_label(ai_run.assistant_name) %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= l(ai_run.created_at, format: :long) %></p>
+              </div>
+              <%= status_badge(ai_run.accepted? ? "Accepted" : "Review ready", ai_run.accepted? ? :green : :amber) %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="px-5 py-6 text-sm text-slate-500">No AI review has been stored yet.</div>
+    <% end %>
+  </section>
+<% end %>

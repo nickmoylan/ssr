@@ -1,0 +1,9 @@
+charities_statements_2026:
+  organization: harbour
+  regulatory_filing: charities_return_2026
+  period_start: 2025-04-01
+  period_end: 2026-03-31
+  prepared_on: 2026-03-20
+  reviewed_on: 2026-03-25
+  status: submitted
+  notes: Draft statements prepared and reviewed.

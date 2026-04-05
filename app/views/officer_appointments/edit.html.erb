@@ -1,0 +1,53 @@
+<% page_title "Edit officer appointment" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: "Edit officer appointment",
+  description: "Complete the consent and qualification record for this officer appointment.",
+  icon: :shield %>
+
+<%= render "shared/form_errors", record: @officer_appointment %>
+
+<%= form_with model: @officer_appointment, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900"><%= @officer_appointment.role_definition.name %></h2>
+      <p class="mt-1 text-sm text-slate-500"><%= @officer_appointment.member.name %> · appointed <%= l(@officer_appointment.appointed_on, format: :long) %></p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :status, class: "label" %>
+          <%= form.select :status, options_for_select(OfficerAppointment::STATUSES.map { |status| [ status.humanize, status ] }, @officer_appointment.status), {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :consent_on, class: "label" %>
+          <%= form.date_field :consent_on, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :qualification_certified_on, class: "label" %>
+          <%= form.date_field :qualification_certified_on, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :qualification_status, class: "label" %>
+          <%= form.select :qualification_status, options_for_select(officer_qualification_options, @officer_appointment.qualification_status), {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :disqualification_checked_on, class: "label" %>
+          <%= form.date_field :disqualification_checked_on, class: form_field_classes %>
+        </div>
+        <div class="md:col-span-2">
+          <%= form.label :eligibility_notes, class: "label" %>
+          <%= form.text_area :eligibility_notes, rows: 4, class: form_field_classes %>
+        </div>
+        <div class="md:col-span-2">
+          <%= form.label :notes, class: "label" %>
+          <%= form.text_area :notes, rows: 3, class: form_field_classes %>
+        </div>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= form.submit "Save appointment", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

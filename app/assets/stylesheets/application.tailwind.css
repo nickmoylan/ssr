@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-slate-100 antialiased text-slate-900;
+  }
+}
+
+@layer components {
+  .app-card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+  }
+
+  .section-card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+  }
+
+  .subtle-panel {
+    @apply rounded-xl border border-slate-200 bg-slate-50;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition focus:outline-none focus:ring-4;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-100;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-rose-500 focus:outline-none focus:ring-4 focus:ring-rose-100;
+  }
+
+  .icon-btn {
+    @apply inline-flex size-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-100;
+  }
+
+  .dropdown-menu {
+    @apply absolute end-0 top-full mt-2 min-w-72 origin-top-right rounded-xl border border-slate-200 bg-white p-1 shadow-lg;
+  }
+
+  .dropdown-item {
+    @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 focus:bg-slate-50 focus:text-slate-900 focus:outline-none;
+  }
+
+  .label {
+    @apply text-sm font-medium text-slate-700;
+  }
+
+  .hint {
+    @apply mt-1 text-xs leading-5 text-slate-500;
+  }
+
+  .table-shell {
+    @apply overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm;
+  }
+
+  .settings-shell {
+    @apply grid gap-6 xl:grid-cols-[290px_minmax(0,1fr)];
+  }
+
+  .settings-nav-card {
+    @apply rounded-xl border border-slate-200 bg-white p-3 shadow-sm;
+  }
+
+  .settings-content {
+    @apply space-y-6;
+  }
+
+  .table-meta-row {
+    @apply border-b border-slate-200 bg-white px-5 py-4;
+  }
+
+  .filter-bar {
+    @apply flex flex-col gap-4 border-b border-slate-200 bg-white px-5 py-4 lg:flex-row lg:items-end;
+  }
+
+  .filter-grid {
+    @apply grid flex-1 gap-4 sm:grid-cols-2 xl:grid-cols-5;
+  }
+
+  .inline-note {
+    @apply rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600;
+  }
+
+  .toolbar-chip {
+    @apply inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600;
+  }
+
+  .table-title {
+    @apply text-sm font-semibold text-slate-900;
+  }
+
+  .table-subtitle {
+    @apply mt-1 text-sm text-slate-500;
+  }
+
+  .metric-card {
+    @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
+  }
+
+  .metric-card-soft {
+    @apply rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm;
+  }
+
+  .metric-label {
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-slate-400;
+  }
+
+  .metric-value {
+    @apply mt-3 text-3xl font-semibold tracking-tight text-slate-900;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-slate-400;
+  }
+
+  .form-section-header {
+    @apply border-b border-slate-200 px-6 py-4;
+  }
+
+  .form-section-body {
+    @apply px-6 py-5;
+  }
+
+  .form-section-footer {
+    @apply flex items-center justify-end gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4;
+  }
+
+  .selection-card {
+    @apply flex items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 transition hover:border-blue-200 hover:bg-blue-50/50;
+  }
+
+  .meeting-link-card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+  }
+
+  .meeting-link-actions {
+    @apply flex flex-col gap-2 sm:flex-row sm:flex-wrap;
+  }
+
+  .detail-list {
+    @apply divide-y divide-slate-200;
+  }
+
+  .detail-row {
+    @apply flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between;
+  }
+
+  .detail-label {
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-slate-400;
+  }
+
+  .detail-value {
+    @apply text-sm font-medium text-slate-900;
+  }
+
+  .list-link {
+    @apply block rounded-xl border border-slate-200 bg-white px-4 py-4 transition hover:border-slate-300 hover:bg-slate-50;
+  }
+
+  .sidebar-section-label {
+    @apply mb-2 px-3 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400;
+  }
+
+  .page-icon-chip {
+    @apply inline-flex size-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm;
+  }
+
+  .app-shell-gutter {
+    padding-inline: 14px;
+  }
+
+  @media (min-width: 640px) {
+    .app-shell-gutter {
+      padding-inline: 18px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .app-shell-gutter {
+      padding-inline: 21px;
+    }
+  }
+}

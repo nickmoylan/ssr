@@ -1,0 +1,9 @@
+draft_committee_audience:
+  organization: harbour
+  publication: draft_committee_update
+  kind: committee
+
+published_officer_audience:
+  organization: harbour
+  publication: published_officer_update
+  kind: officers

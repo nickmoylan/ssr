@@ -1,0 +1,91 @@
+<% page_title "Officer compliance" %>
+
+<% officer_actions = capture do %>
+  <%= button_to "Queue reminders", send_reminders_officer_appointments_path, method: :post, class: "btn-primary" %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: "Officer compliance",
+  description: "Track consent, eligibility, and qualification checks for active officer appointments.",
+  icon: :shield,
+  actions: officer_actions %>
+
+<div class="mb-6 grid gap-4 md:grid-cols-3">
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Active appointments</p>
+      <%= ui_icon(:shield, classes: "size-4 text-slate-500") %>
+    </div>
+    <p class="metric-value"><%= @officer_appointments.active.count %></p>
+    <p class="mt-2 text-sm text-slate-500">Current officer roles that need compliant records.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Missing consent</p>
+      <%= ui_icon(:alert, classes: "size-4 text-amber-500") %>
+    </div>
+    <p class="metric-value"><%= @missing_consent.count %></p>
+    <p class="mt-2 text-sm text-slate-500">Appointments still missing a recorded consent date.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Missing qualification</p>
+      <%= ui_icon(:badge, classes: "size-4 text-rose-500") %>
+    </div>
+    <p class="metric-value"><%= @missing_qualification.count %></p>
+    <p class="mt-2 text-sm text-slate-500">Appointments needing eligibility or disqualification checks.</p>
+  </section>
+</div>
+
+<section class="app-card">
+  <div class="table-meta-row">
+    <p class="table-title">Appointments</p>
+    <p class="table-subtitle">Open each appointment to finish the compliance data and attach supporting documents.</p>
+  </div>
+  <div class="grid gap-3 border-b border-slate-200 px-5 py-4 md:grid-cols-4">
+    <%= link_to officer_appointments_path, class: "selection-card #{'ring-2 ring-blue-500 border-blue-200 bg-blue-50/80' if @officer_filter == 'all'}" do %>
+      <span class="block font-medium text-slate-900">All appointments</span>
+      <span class="mt-1 block text-sm text-slate-500">Every active or pending officer appointment.</span>
+    <% end %>
+    <%= link_to officer_appointments_path(filter: :missing_consent), class: "selection-card #{'ring-2 ring-blue-500 border-blue-200 bg-blue-50/80' if @officer_filter == 'missing_consent'}" do %>
+      <span class="block font-medium text-slate-900">Missing consent</span>
+      <span class="mt-1 block text-sm text-slate-500"><%= pluralize(@missing_consent.count, "appointment") %> still need consent recorded.</span>
+    <% end %>
+    <%= link_to officer_appointments_path(filter: :missing_qualification), class: "selection-card #{'ring-2 ring-blue-500 border-blue-200 bg-blue-50/80' if @officer_filter == 'missing_qualification'}" do %>
+      <span class="block font-medium text-slate-900">Missing qualification</span>
+      <span class="mt-1 block text-sm text-slate-500"><%= pluralize(@missing_qualification.count, "appointment") %> need eligibility confirmation.</span>
+    <% end %>
+    <%= link_to officer_appointments_path(filter: :incomplete), class: "selection-card #{'ring-2 ring-blue-500 border-blue-200 bg-blue-50/80' if @officer_filter == 'incomplete'}" do %>
+      <span class="block font-medium text-slate-900">Any compliance gap</span>
+      <span class="mt-1 block text-sm text-slate-500">Show only appointments that still need statutory follow-up.</span>
+    <% end %>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200">
+      <thead class="bg-slate-50">
+        <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+          <th class="px-6 py-4">Role</th>
+          <th class="px-6 py-4">Officer</th>
+          <th class="px-6 py-4">Consent</th>
+          <th class="px-6 py-4">Qualification</th>
+          <th class="px-6 py-4">Status</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        <% @officer_appointments.each do |appointment| %>
+          <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= officer_appointment_path(appointment) %>" class="cursor-pointer transition hover:bg-slate-50">
+            <td class="px-6 py-4">
+              <p class="font-medium text-slate-900"><%= appointment.role_definition.name %></p>
+              <p class="mt-1 text-sm text-slate-500"><%= appointment.role_definition.canonical_kind&.humanize || "Local role" %></p>
+            </td>
+            <td class="px-6 py-4 text-sm text-slate-600"><%= appointment.member.name %></td>
+            <td class="px-6 py-4"><%= status_badge(appointment.consent_on ? l(appointment.consent_on, format: :long) : "Missing", appointment.consent_on ? :green : :amber) %></td>
+            <td class="px-6 py-4"><%= status_badge appointment.qualification_status.humanize, appointment.qualification_recorded? ? :green : :amber %></td>
+            <td class="px-6 py-4"><%= status_badge appointment.status.humanize, tone_for_status(appointment.status) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</section>

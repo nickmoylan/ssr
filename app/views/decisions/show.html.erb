@@ -1,0 +1,165 @@
+<% page_title @decision.title %>
+
+<% header_actions = capture do %>
+  <%= link_to "Edit decision", edit_decision_path(@decision), class: "btn-secondary" %>
+  <%= button_to "Refresh status", refresh_status_decision_path(@decision), method: :patch, class: "btn-secondary" %>
+  <%= link_to "Add action item", new_action_item_path(decision_id: @decision.id, meeting_id: @decision.meeting_id), class: "btn-primary" %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance",
+  title: @decision.title,
+  description: @decision.summary,
+  actions: header_actions %>
+
+<div class="space-y-6">
+  <% if @decision.requires_general_meeting? %>
+    <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+      This decision is flagged for escalation to a general meeting before it should be treated as fully settled.
+    </div>
+  <% end %>
+
+  <% if @decision.restricted_for_subcommittee? %>
+    <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+      This decision sits under a subcommittee group and is marked as requiring a general meeting. Keep the wider governance path visible.
+    </div>
+  <% end %>
+
+  <section class="app-card p-6">
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Status</p>
+        <div class="mt-3 flex items-center gap-3">
+          <p class="text-base font-semibold text-slate-900"><%= @decision.status.humanize %></p>
+          <%= status_badge @decision.status.humanize, tone_for_status(@decision.status) %>
+        </div>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Meeting</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @decision.meeting&.title || "Async decision" %></p>
+        <p class="mt-1 text-sm text-slate-500"><%= @decision.source_label %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Proposed on</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @decision.proposed_on.to_fs(:long) %></p>
+        <p class="mt-1 text-sm text-slate-500"><%= pluralize(@decision.decision_approvals.count, "approver") %> assigned</p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Escalation</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @decision.escalation_label %></p>
+        <p class="mt-1 text-sm text-slate-500"><%= @decision.group&.name || "Organisation-wide" %></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Decision traceability</p>
+      <p class="table-subtitle">Follow the decision from its source, through approvals, to the follow-up work and supporting documents.</p>
+    </div>
+    <div class="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
+      <div class="selection-card">
+        <div>
+          <p class="font-medium text-slate-900">Source</p>
+          <p class="mt-1 text-sm text-slate-500"><%= @decision.source_label %></p>
+        </div>
+        <%= status_badge(@decision.meeting.present? ? "Meeting-linked" : "Async", @decision.meeting.present? ? :blue : :slate) %>
+      </div>
+      <div class="selection-card">
+        <div>
+          <p class="font-medium text-slate-900">Approvals</p>
+          <p class="mt-1 text-sm text-slate-500"><%= pluralize(@decision.decision_approvals.count, "approver") %> in the record.</p>
+        </div>
+        <%= status_badge pluralize(@decision.decision_approvals.count(&:pending?), "pending"), :amber %>
+      </div>
+      <div class="selection-card">
+        <div>
+          <p class="font-medium text-slate-900">Linked actions</p>
+          <p class="mt-1 text-sm text-slate-500"><%= pluralize(@decision.action_items.count, "action item") %> already tied to this decision.</p>
+        </div>
+        <%= status_badge pluralize(@decision.action_items.open_items.count, "open"), :blue %>
+      </div>
+      <div class="selection-card">
+        <div>
+          <p class="font-medium text-slate-900">Linked documents</p>
+          <p class="mt-1 text-sm text-slate-500"><%= pluralize(@decision.documents.count, "document") %> supporting the record.</p>
+        </div>
+        <%= status_badge(@decision.documents.any? ? "Attached" : "Missing", @decision.documents.any? ? :green : :amber) %>
+      </div>
+    </div>
+    <div class="border-t border-slate-200 px-5 py-4">
+      <div class="grid gap-3 md:grid-cols-3">
+        <% @decision.lifecycle_events.each do |label, value| %>
+          <div class="inline-note">
+            <p class="font-medium text-slate-900"><%= label %></p>
+            <p class="mt-1 text-slate-500"><%= value %></p>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+    <section class="table-shell">
+      <div class="table-meta-row">
+        <p class="table-title">Approvals</p>
+        <p class="table-subtitle">Formal responses from assigned approvers.</p>
+      </div>
+      <div class="divide-y divide-slate-200">
+        <% @decision.decision_approvals.each do |approval| %>
+          <div class="px-5 py-4">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <p class="font-medium text-slate-900"><%= approval.approver.name %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= approval.approver.email %></p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <%= status_badge approval.status.humanize, tone_for_status(approval.status) %>
+                <% if approval.pending? %>
+                  <%= button_to "Approve", approve_decision_approval_path(approval), method: :patch, class: "btn-primary" %>
+                  <%= button_to "Reject", reject_decision_approval_path(approval), method: :patch, class: "btn-secondary" %>
+                <% end %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="table-shell">
+      <div class="table-meta-row flex items-center justify-between gap-4">
+        <div>
+          <p class="table-title">Follow-up actions</p>
+          <p class="table-subtitle">Work created directly from this decision.</p>
+        </div>
+        <%= link_to "Add action", new_action_item_path(decision_id: @decision.id, meeting_id: @decision.meeting_id), class: "btn-primary" %>
+      </div>
+      <div class="divide-y divide-slate-200">
+        <% if @decision.action_items.any? %>
+          <% @decision.action_items.alphabetically.each do |action_item| %>
+            <%= link_to action_item, class: "block px-5 py-4 transition hover:bg-slate-50" do %>
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="font-medium text-slate-900"><%= action_item.title %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= action_item.owner.name %> · due <%= action_item.due_on.to_fs(:long) %></p>
+                </div>
+                <%= status_badge action_item.status_badge, tone_for_status(action_item.status) %>
+              </div>
+            <% end %>
+          <% end %>
+        <% else %>
+          <div class="px-5 py-6 text-sm text-slate-500">No follow-up actions have been created for this decision yet.</div>
+        <% end %>
+      </div>
+    </section>
+  </div>
+
+  <%= render "shared/documents_panel",
+    linkable: @decision,
+    can_manage: current_member.can_manage_members?,
+    default_relationship: "briefing" %>
+
+  <%= render "shared/interest_register_panel",
+    linkable: @decision,
+    can_manage: current_member.can_manage_governance? %>
+</div>

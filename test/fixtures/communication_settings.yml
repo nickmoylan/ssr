@@ -1,0 +1,6 @@
+harbour:
+  organization: harbour
+  default_sender_name: Harbour Volunteers
+  default_sender_email: updates@harbourvolunteers.org.nz
+  default_reply_to_email: committee@harbourvolunteers.org.nz
+  update_warning_threshold_days: 21

@@ -1,0 +1,84 @@
+<%= render "shared/form_errors", record: update %>
+
+<% selected_audience_kind = params.dig(:update, :audience_kind).presence || update.audience&.kind %>
+<% selected_group_id = params.dig(:update, :group_id).presence || update.audience&.group_id&.to_s %>
+
+<%= form_with model: update, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Compose update</h2>
+      <p class="mt-1 text-sm text-slate-500">Keep updates short, specific, and easy to forward. Use a starter template if this message follows a known pattern.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <% if @communication_templates.any? %>
+        <div>
+          <p class="label">Start from a template</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <% @communication_templates.each do |template| %>
+              <%= link_to template.name, new_update_path(template_id: template.id), class: "btn-secondary" %>
+            <% end %>
+          </div>
+          <p class="hint">Template links prefill a new draft. You can edit every field afterwards.</p>
+        </div>
+      <% end %>
+
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :communication_template_id, "Template record", class: "label" %>
+          <%= form.collection_select :communication_template_id, @communication_templates, :id, :name, { include_blank: "No linked template" }, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :title, class: "label" %>
+          <%= form.text_field :title, class: form_field_classes, required: true %>
+        </div>
+        <div class="md:col-span-2">
+          <%= form.label :subject, class: "label" %>
+          <%= form.text_field :subject, class: form_field_classes, required: true %>
+        </div>
+      </div>
+
+      <div>
+        <%= form.label :body, class: "label" %>
+        <%= form.text_area :body, rows: 12, class: form_field_classes, required: true %>
+        <p class="hint">Write in plain language. Line breaks are preserved in the email preview and delivery.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Audience</h2>
+      <p class="mt-1 text-sm text-slate-500">Every update needs an explicit audience. Nothing broadcasts by default.</p>
+    </div>
+    <div class="form-section-body">
+      <div class="grid gap-3 md:grid-cols-2">
+        <% [
+          [ "all_members", "All members", "Send to every active member record." ],
+          [ "committee", "Committee", "Send to governance role-holders and active officers." ],
+          [ "officers", "Officers", "Send only to current officer appointments." ],
+          [ "group", "Group", "Send to the members of one selected group." ]
+        ].each do |kind, label, description| %>
+          <label class="selection-card">
+            <%= radio_button_tag "update[audience_kind]", kind, selected_audience_kind == kind, class: "mt-1 size-4 border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900"><%= label %></span>
+              <span class="mt-1 block text-sm text-slate-500"><%= description %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+
+      <div class="mt-5 max-w-md">
+        <%= label_tag "update_group_id", "Group", class: "label" %>
+        <%= select_tag "update[group_id]", options_from_collection_for_select(@groups, :id, :name, selected_group_id), include_blank: "Choose a group when using the group audience", class: form_field_classes %>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <% unless email_delivery_configured? %>
+        <p class="mr-auto max-w-md text-sm text-amber-700">Email delivery is not configured in this environment yet. You can still save drafts and publish without email.</p>
+      <% end %>
+      <%= link_to "Cancel", update.persisted? ? update_path(update) : updates_path, class: "btn-secondary" %>
+      <%= form.submit update.persisted? ? "Save draft" : "Create draft", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

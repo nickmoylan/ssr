@@ -1,0 +1,13 @@
+committee_zoom:
+  organization: harbour
+  linkable: april_committee (Meeting)
+  provider: zoom
+  external_meeting_id: "1234567890"
+  title: April governance call
+  join_url: https://zoom.us/j/1234567890
+  host_url: https://zoom.us/s/1234567890?zak=host
+  starts_at: <%= Date.new(2026, 4, 10).in_time_zone("Pacific/Auckland").change(hour: 19, min: 0) %>
+  ends_at: <%= Date.new(2026, 4, 10).in_time_zone("Pacific/Auckland").change(hour: 20, min: 30) %>
+  status: active
+  created_by: chair
+  metadata_json: {}

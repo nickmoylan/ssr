@@ -1,0 +1,234 @@
+constitution_purpose_clause:
+  framework: incorporated_societies
+  code: constitution_purpose_clause
+  title: Constitution states the organisation's purpose
+  description: The constitution should clearly state the organisation's purpose or objects.
+  category: constitution
+  severity: high
+  evidence_type: constitution_clause
+  metadata_json:
+    match_strategy: clause_mapping
+    keywords:
+      - purpose
+      - objects
+  active: true
+  sort_order: 10
+
+constitution_meeting_rules:
+  framework: incorporated_societies
+  code: constitution_meeting_rules
+  title: Constitution explains meeting rules
+  description: The constitution should explain how members or the committee call and run meetings.
+  category: governance
+  severity: medium
+  evidence_type: constitution_clause
+  metadata_json:
+    match_strategy: clause_mapping
+    keywords:
+      - meeting
+      - annual general meeting
+      - committee
+  active: true
+  sort_order: 20
+
+chair_appointed:
+  framework: incorporated_societies
+  code: chair_appointed
+  title: Chair or equivalent officer is appointed
+  description: An active chair or equivalent role should be recorded.
+  category: officers
+  severity: high
+  evidence_type: governance_role
+  metadata_json:
+    match_strategy: active_appointment
+    canonical_kind: chair
+  active: true
+  sort_order: 30
+
+secretary_appointed:
+  framework: incorporated_societies
+  code: secretary_appointed
+  title: Secretary is appointed
+  description: An active secretary should be recorded.
+  category: officers
+  severity: high
+  evidence_type: governance_role
+  metadata_json:
+    match_strategy: active_appointment
+    canonical_kind: secretary
+  active: true
+  sort_order: 40
+
+treasurer_appointed:
+  framework: incorporated_societies
+  code: treasurer_appointed
+  title: Treasurer is appointed
+  description: An active treasurer should be recorded.
+  category: officers
+  severity: high
+  evidence_type: governance_role
+  metadata_json:
+    match_strategy: active_appointment
+    canonical_kind: treasurer
+  active: true
+  sort_order: 50
+
+governance_review_current:
+  framework: incorporated_societies
+  code: governance_review_current
+  title: Recent governance meeting is recorded
+  description: A governance meeting should be recorded within the review cycle set in settings.
+  category: governance
+  severity: medium
+  evidence_type: meeting_record
+  metadata_json:
+    match_strategy: recent_record
+    record_scope: governance_meeting
+    cycle_setting: governance_review_cycle_months
+    warning_setting: warning_threshold_days
+  active: true
+  sort_order: 60
+
+charitable_purpose_clause:
+  framework: charities_services
+  code: charitable_purpose_clause
+  title: Constitution describes the charitable purpose
+  description: The constitution should describe the purpose the organisation exists to serve.
+  category: constitution
+  severity: high
+  evidence_type: constitution_clause
+  metadata_json:
+    match_strategy: clause_mapping
+    keywords:
+      - charitable
+      - purpose
+      - objects
+  active: true
+  sort_order: 10
+
+conflicts_process_clause:
+  framework: charities_services
+  code: conflicts_process_clause
+  title: Constitution addresses conflicts of interest
+  description: The constitution should explain how conflicts or interests are disclosed and handled.
+  category: governance
+  severity: medium
+  evidence_type: constitution_clause
+  metadata_json:
+    match_strategy: clause_mapping
+    keywords:
+      - conflict
+      - interest
+      - disclosure
+  active: true
+  sort_order: 20
+
+disputes_process_clause:
+  framework: incorporated_societies
+  code: disputes_process_clause
+  title: Constitution addresses disputes and natural justice
+  description: The constitution should describe a disputes process with fair procedure.
+  category: governance
+  severity: high
+  evidence_type: constitution_clause
+  metadata_json:
+    match_strategy: clause_mapping
+    keywords:
+      - dispute
+      - complaint
+      - natural justice
+  active: true
+  sort_order: 70
+
+registered_office_current:
+  framework: incorporated_societies
+  code: registered_office_current
+  title: Registered office is current
+  description: A current registered office should be recorded.
+  category: administration
+  severity: high
+  evidence_type: system_record
+  metadata_json:
+    match_strategy: current_registered_office
+  active: true
+  sort_order: 80
+
+contact_person_current:
+  framework: incorporated_societies
+  code: contact_person_current
+  title: Contact person is current
+  description: At least one current contact person should be recorded.
+  category: administration
+  severity: high
+  evidence_type: system_record
+  metadata_json:
+    match_strategy: current_contact_person
+  active: true
+  sort_order: 90
+
+incorporated_societies_return_current:
+  framework: incorporated_societies
+  code: incorporated_societies_return_current
+  title: Incorporated societies filing is current
+  description: Incorporated societies filing obligations should be tracked and current.
+  category: filing
+  severity: high
+  evidence_type: filing_record
+  metadata_json:
+    match_strategy: regulatory_filing
+    filing_type: incorporated_societies_return
+  active: true
+  sort_order: 100
+
+officer_consent_current:
+  framework: incorporated_societies
+  code: officer_consent_current
+  title: Officer consent records are complete
+  description: Active officers should have recorded consent dates.
+  category: officers
+  severity: high
+  evidence_type: officer_record
+  metadata_json:
+    match_strategy: officer_consent
+  active: true
+  sort_order: 110
+
+officer_qualification_current:
+  framework: incorporated_societies
+  code: officer_qualification_current
+  title: Officer qualification records are complete
+  description: Active officers should have eligibility and qualification checks completed.
+  category: officers
+  severity: high
+  evidence_type: officer_record
+  metadata_json:
+    match_strategy: officer_qualification
+  active: true
+  sort_order: 120
+
+charities_return_current:
+  framework: charities_services
+  code: charities_return_current
+  title: Charities annual return is current
+  description: The charities annual return workflow should be tracked and current.
+  category: filing
+  severity: high
+  evidence_type: filing_record
+  metadata_json:
+    match_strategy: regulatory_filing
+    filing_type: charities_return
+  active: true
+  sort_order: 30
+
+financial_statements_current:
+  framework: charities_services
+  code: financial_statements_current
+  title: Financial statements are prepared or submitted
+  description: Current financial statements should be tracked for the relevant period.
+  category: filing
+  severity: high
+  evidence_type: filing_record
+  metadata_json:
+    match_strategy: financial_statements
+  active: true
+  sort_order: 40

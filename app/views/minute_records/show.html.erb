@@ -1,0 +1,112 @@
+<% page_title @minute_record.title %>
+
+<% header_actions = capture do %>
+  <% if @minute_record.draft? %>
+    <%= link_to "Edit minutes", edit_minute_record_path(@minute_record), class: "btn-secondary" %>
+    <%= button_to "Circulate for approval", circulate_minute_record_path(@minute_record), method: :patch, class: "btn-primary" %>
+  <% elsif @minute_record.circulated? %>
+    <%= link_to "Edit minutes", edit_minute_record_path(@minute_record), class: "btn-secondary" %>
+  <% else %>
+    <%= link_to "Create corrected version", edit_minute_record_path(@minute_record, correction: 1), class: "btn-secondary" %>
+  <% end %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Minutes",
+  title: @minute_record.title,
+  description: [ @minute_record.meeting.title, @minute_record.version_label ].join(" · "),
+  actions: header_actions %>
+
+<div class="space-y-6">
+  <section class="app-card p-5">
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">State</p>
+        <div class="mt-3 flex items-center gap-3">
+          <p class="text-base font-semibold text-slate-900"><%= @minute_record.state.humanize %></p>
+          <%= status_badge @minute_record.state.humanize, tone_for_status(@minute_record.state) %>
+        </div>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Meeting</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @minute_record.meeting.title %></p>
+        <p class="mt-1 text-sm text-slate-500"><%= @minute_record.meeting.held_on.to_fs(:long) %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Created</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @minute_record.created_by.name %></p>
+        <p class="mt-1 text-sm text-slate-500"><%= l(@minute_record.created_at, format: :long) %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Approval</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @minute_record.approved_by_meeting&.title || "Not approved yet" %></p>
+        <p class="mt-1 text-sm text-slate-500"><%= @minute_record.approval_decision&.title || "No approval decision recorded yet" %></p>
+      </div>
+    </div>
+  </section>
+
+  <% if @minute_record.circulated? %>
+    <section class="app-card p-5">
+      <div class="table-meta-row">
+        <p class="table-title">Approve previous minutes</p>
+        <p class="table-subtitle">Use the next meeting to record the approval properly and create the linked decision trail.</p>
+      </div>
+      <%= form_with model: @minute_record, url: approve_minute_record_path(@minute_record), method: :patch, class: "grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]" do |form| %>
+        <div>
+          <%= form.label :approved_by_meeting_id, "Approving meeting", class: "label" %>
+          <%= form.collection_select :approved_by_meeting_id, @approval_meetings, :id, :title, { include_blank: "Choose the meeting that approved these minutes" }, class: form_field_classes %>
+        </div>
+        <div class="flex items-end">
+          <%= form.submit "Approve minutes", class: "btn-primary w-full md:w-auto" %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Structured minutes</p>
+        <p class="table-subtitle">The approved or draft record stays readable, editable, and versioned.</p>
+      </div>
+      <div class="grid gap-4 p-5">
+        <div class="subtle-panel px-4 py-4">
+          <p class="detail-label">Summary</p>
+          <p class="mt-3 text-sm leading-6 text-slate-700"><%= simple_format(@minute_record.summary.presence || "No summary recorded yet.") %></p>
+        </div>
+        <div class="subtle-panel px-4 py-4">
+          <p class="detail-label">Discussion</p>
+          <p class="mt-3 text-sm leading-6 text-slate-700"><%= simple_format(@minute_record.discussion_text.presence || "No discussion section recorded yet.") %></p>
+        </div>
+        <div class="subtle-panel px-4 py-4">
+          <p class="detail-label">Decisions</p>
+          <p class="mt-3 text-sm leading-6 text-slate-700"><%= simple_format(@minute_record.decisions_text.presence || "No decisions section recorded yet.") %></p>
+        </div>
+        <div class="subtle-panel px-4 py-4">
+          <p class="detail-label">Actions</p>
+          <p class="mt-3 text-sm leading-6 text-slate-700"><%= simple_format(@minute_record.actions_text.presence || "No actions section recorded yet.") %></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Version history</p>
+        <p class="table-subtitle">Corrections create a new version. The prior record stays preserved.</p>
+      </div>
+      <div class="divide-y divide-slate-200">
+        <% @minute_versions.each do |minute_record| %>
+          <%= link_to minute_record, class: "block px-5 py-4 transition hover:bg-slate-50" do %>
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="font-medium text-slate-900"><%= minute_record.version_label %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= minute_record.created_at.to_fs(:long) %></p>
+              </div>
+              <%= status_badge minute_record.state.humanize, tone_for_status(minute_record.state) %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,20 @@
+chair_membership:
+  organization: harbour
+  member: chair
+  membership_class: full_member
+  starts_on: 2026-01-01
+  status: active
+
+secretary_membership:
+  organization: harbour
+  member: secretary
+  membership_class: full_member
+  starts_on: 2026-01-01
+  status: active
+
+volunteer_membership:
+  organization: harbour
+  member: volunteer
+  membership_class: volunteer_member
+  starts_on: 2026-01-01
+  status: active

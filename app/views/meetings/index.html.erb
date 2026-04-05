@@ -1,0 +1,84 @@
+<% page_title "Meetings" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance",
+  title: "Meetings",
+  description: "Track AGM and committee meeting context, then hang decisions and actions directly off the right meeting.",
+  icon: :calendar,
+  actions: link_to("Schedule meeting", new_meeting_path, class: "btn-primary") %>
+
+<% if @meetings.any? %>
+  <div class="table-shell">
+    <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p class="table-title">Meeting register</p>
+        <p class="table-subtitle"><%= pluralize(@meetings.count, "meeting") %> recorded in the current governance cycle.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <span class="toolbar-chip">AGM and committee</span>
+        <span class="toolbar-chip">Decision linked</span>
+      </div>
+    </div>
+    <div class="border-t border-slate-200 px-5 py-4">
+      <%= form_with url: meetings_path, method: :get, class: "grid gap-4 md:grid-cols-5 xl:grid-cols-[minmax(0,1fr)_180px_160px_160px_160px_auto]" do |form| %>
+        <div>
+          <%= label_tag :group_id, "Group", class: "label" %>
+          <%= select_tag :group_id, options_from_collection_for_select(@groups, :id, :name, params[:group_id]), include_blank: "All groups", class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :meeting_kind, "Type", class: "label" %>
+          <%= select_tag :meeting_kind, options_for_select(meeting_kind_options, params[:meeting_kind]), include_blank: "All meeting types", class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :status, "Status", class: "label" %>
+          <%= select_tag :status, options_for_select(Meeting::STATUSES.map { |status| [ status.humanize, status ] }, params[:status]), include_blank: "All statuses", class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :from, "From", class: "label" %>
+          <%= date_field_tag :from, params[:from], class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :to, "To", class: "label" %>
+          <%= date_field_tag :to, params[:to], class: form_field_classes %>
+        </div>
+        <div class="flex items-end gap-2">
+          <%= submit_tag "Filter", class: "btn-secondary" %>
+          <%= link_to "Reset", meetings_path, class: "btn-secondary" %>
+        </div>
+      <% end %>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <th class="px-6 py-4">Meeting</th>
+            <th class="px-6 py-4">Group</th>
+            <th class="px-6 py-4">Location</th>
+            <th class="px-6 py-4">Workload</th>
+            <th class="px-6 py-4">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% @meetings.each do |meeting| %>
+            <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= meeting_path(meeting) %>" class="cursor-pointer transition hover:bg-slate-50">
+              <td class="px-6 py-4">
+                <p class="font-medium text-slate-900"><%= meeting.title %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= meeting.held_on.to_fs(:long) %> · <%= meeting.meeting_kind.humanize %></p>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= meeting.group&.name || "Organisation-wide" %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= meeting.location.presence || "Location not set" %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= pluralize(meeting.decisions.count, "decision") %> · <%= pluralize(meeting.action_items.count, "action") %></td>
+              <td class="px-6 py-4"><%= status_badge meeting.status.humanize, tone_for_status(meeting.status) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% else %>
+  <%= render "shared/empty_state",
+    eyebrow: "Meetings",
+    title: "Create the first governance meeting",
+    description: "Meeting records give decisions and follow-up actions a reliable home in the governance history.",
+    action: link_to("Schedule meeting", new_meeting_path, class: "btn-primary") %>
+<% end %>

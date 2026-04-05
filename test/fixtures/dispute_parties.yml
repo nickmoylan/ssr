@@ -1,0 +1,11 @@
+member_complainant:
+  dispute: membership_concern
+  party: volunteer (Member)
+  role_in_dispute: complainant
+  notified_at: 2026-04-02 09:30:00
+
+external_observer:
+  dispute: membership_concern
+  role_in_dispute: witness
+  full_name: Jordan Wells
+  email: jordan@example.org

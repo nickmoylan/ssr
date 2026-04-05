@@ -1,0 +1,13 @@
+chair_running_day:
+  operational_event: sunday_running_day
+  member: chair
+  status: available
+  notes: Available all day.
+  responded_at: <%= 2.days.ago %>
+
+volunteer_running_day:
+  operational_event: sunday_running_day
+  member: volunteer
+  status: available
+  notes: Available after 9am.
+  responded_at: <%= 1.day.ago %>

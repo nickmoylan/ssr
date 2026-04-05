@@ -1,0 +1,10 @@
+<% page_title "Edit #{@document.title}" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Records",
+  title: "Edit document",
+  description: "Keep the metadata accurate so the central register and linked workflow pages stay easy to search.",
+  icon: :folder_open,
+  actions: link_to("Back to document", @document, class: "btn-secondary") %>
+
+<%= render "form", document: @document, link_context: @link_context %>

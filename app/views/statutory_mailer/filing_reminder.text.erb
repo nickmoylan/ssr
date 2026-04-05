@@ -1,0 +1,7 @@
+A statutory filing needs attention.
+
+<%= @regulatory_filing.filing_type.humanize %>
+Period: <%= l(@regulatory_filing.period_start, format: :long) %> to <%= l(@regulatory_filing.period_end, format: :long) %>
+Due on <%= l(@regulatory_filing.due_on, format: :long) %>
+
+Open filing: <%= regulatory_filing_url(@regulatory_filing) %>

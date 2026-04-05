@@ -1,0 +1,46 @@
+<%= render "shared/form_errors", record: group %>
+
+<%= form_with model: [ :settings, group ], class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900"><%= group.persisted? ? "Edit group" : "Add group" %></h2>
+      <p class="mt-1 text-sm text-slate-500">These groups feed the member assignment screen and the explicit group audience option in updates.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :name, class: "label" %>
+          <%= form.text_field :name, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :code, class: "label" %>
+          <%= form.text_field :code, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :kind, class: "label" %>
+          <%= form.text_field :kind, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :sort_order, class: "label" %>
+          <%= form.number_field :sort_order, class: form_field_classes %>
+        </div>
+      </div>
+      <div>
+        <%= form.label :description, class: "label" %>
+        <%= form.text_area :description, rows: 4, class: form_field_classes %>
+      </div>
+      <label class="inline-flex items-center gap-3 text-sm text-slate-700">
+        <%= form.check_box :active, class: "size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+        Active and available in member assignments and update audiences
+      </label>
+      <label class="inline-flex items-center gap-3 text-sm text-slate-700">
+        <%= form.check_box :subcommittee, class: "size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+        Treat this group as a subcommittee for governance warnings and filtered registers
+      </label>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", settings_groups_path, class: "btn-secondary" %>
+      <%= form.submit group.persisted? ? "Save group" : "Create group", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

@@ -1,0 +1,67 @@
+<%= render "shared/form_errors", record: membership_class %>
+
+<%= form_with model: [ :settings, membership_class ], class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900"><%= membership_class.persisted? ? "Edit membership class" : "Add membership class" %></h2>
+      <p class="mt-1 text-sm text-slate-500">These classes drive the options shown in member forms and the rights attached to active memberships.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :name, class: "label" %>
+          <%= form.text_field :name, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :code, class: "label" %>
+          <%= form.text_field :code, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :sort_order, class: "label" %>
+          <%= form.number_field :sort_order, class: form_field_classes %>
+        </div>
+        <div class="flex items-center gap-3 pt-8">
+          <label class="inline-flex items-center gap-3 text-sm text-slate-700">
+            <%= form.check_box :active, class: "size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            Active
+          </label>
+          <label class="inline-flex items-center gap-3 text-sm text-slate-700">
+            <%= form.check_box :system_default, class: "size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            Default class
+          </label>
+        </div>
+      </div>
+      <div>
+        <%= form.label :description, class: "label" %>
+        <%= form.text_area :description, rows: 4, class: form_field_classes %>
+      </div>
+      <div class="grid gap-3 md:grid-cols-3">
+        <label class="selection-card">
+          <%= form.check_box :voting_rights, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+          <span>
+            <span class="block font-medium text-slate-900">Voting rights</span>
+            <span class="mt-1 block text-sm text-slate-500">Members in this class can vote in governance decisions that rely on membership rights.</span>
+          </span>
+        </label>
+        <label class="selection-card">
+          <%= form.check_box :eligible_for_office, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+          <span>
+            <span class="block font-medium text-slate-900">Eligible for office</span>
+            <span class="mt-1 block text-sm text-slate-500">Members can be appointed into officer roles from this class.</span>
+          </span>
+        </label>
+        <label class="selection-card">
+          <%= form.check_box :receives_publications, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+          <span>
+            <span class="block font-medium text-slate-900">Receives publications</span>
+            <span class="mt-1 block text-sm text-slate-500">Keep this class in the normal communication audience by default.</span>
+          </span>
+        </label>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", settings_membership_classes_path, class: "btn-secondary" %>
+      <%= form.submit membership_class.persisted? ? "Save membership class" : "Create membership class", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

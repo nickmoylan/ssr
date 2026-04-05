@@ -1,0 +1,10 @@
+<p>Kia ora <%= @member.first_name %>,</p>
+
+<p>This is a reminder to respond to the roster request for <strong><%= @event.title %></strong>.</p>
+
+<p>Please update your availability so the team can close the remaining gaps.</p>
+
+<p><%= link_to "Respond now", operational_event_url(@event) %></p>
+
+<p>Ngā mihi,</p>
+<p><%= @organization_display_name %></p>

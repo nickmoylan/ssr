@@ -1,0 +1,28 @@
+<% page_title "New information request" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance",
+  title: "New information request",
+  description: "Submit a member information request and keep the answer inside the governance record.",
+  actions: link_to("Back to requests", information_requests_path, class: "btn-secondary") %>
+
+<%= render "shared/form_errors", record: @information_request %>
+
+<%= form_with model: @information_request, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Request</h2>
+      <p class="mt-1 text-sm text-slate-500">Describe the information you need clearly enough that the governance team can respond on the record.</p>
+    </div>
+    <div class="form-section-body">
+      <div>
+        <%= form.label :request_text, "What information is being requested?", class: "label" %>
+        <%= form.text_area :request_text, rows: 8, class: form_field_classes, required: true %>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", information_requests_path, class: "btn-secondary" %>
+      <%= form.submit "Submit request", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

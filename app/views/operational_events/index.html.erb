@@ -1,0 +1,89 @@
+<% page_title "Roster" %>
+
+<% header_actions = capture do %>
+  <% if current_member.can_manage_roster? %>
+    <%= link_to "New event", new_operational_event_path, class: "btn-primary" %>
+  <% end %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Operations",
+  title: "Roster",
+  description: "Track upcoming event work, collect availability, and close assignment gaps before running day arrives.",
+  icon: :calendar_check,
+  actions: header_actions %>
+
+<div class="mb-6 grid gap-4 md:grid-cols-4">
+  <section class="metric-card">
+    <p class="metric-label">Upcoming events</p>
+    <p class="metric-value"><%= @operational_events.count { |event| event.ends_at >= Time.current } %></p>
+    <p class="mt-2 text-sm text-slate-500">Rostered work still ahead.</p>
+  </section>
+  <section class="metric-card">
+    <p class="metric-label">Open gaps</p>
+    <p class="metric-value"><%= @operational_events.sum(&:gap_count) %></p>
+    <p class="mt-2 text-sm text-slate-500">Required roles not yet filled.</p>
+  </section>
+  <section class="metric-card">
+    <p class="metric-label">Missing responses</p>
+    <p class="metric-value"><%= @operational_events.sum(&:pending_response_count) %></p>
+    <p class="mt-2 text-sm text-slate-500">Members still to answer availability requests.</p>
+  </section>
+  <section class="metric-card">
+    <p class="metric-label">Awaiting confirmation</p>
+    <p class="metric-value"><%= @operational_events.sum { |event| event.assignments_awaiting_confirmation.count } %></p>
+    <p class="mt-2 text-sm text-slate-500">Assignments still waiting on a yes or no.</p>
+  </section>
+</div>
+
+<section class="app-card">
+  <div class="table-meta-row">
+    <p class="table-title">Event register</p>
+    <p class="table-subtitle">Each event keeps requirements, availability, assignments, and follow-up in one place.</p>
+  </div>
+  <% if @operational_events.any? %>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <th class="px-6 py-4">Event</th>
+            <th class="px-6 py-4">Window</th>
+            <th class="px-6 py-4">Roster state</th>
+            <th class="px-6 py-4">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% @operational_events.each do |operational_event| %>
+            <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= operational_event_path(operational_event) %>" class="cursor-pointer hover:bg-slate-50">
+              <td class="px-6 py-4">
+                <p class="font-medium text-slate-900"><%= operational_event.title %></p>
+                <p class="mt-1 text-sm text-slate-500">
+                  <%= operational_event.event_type.humanize %>
+                  <% if operational_event.group.present? %>
+                    · <%= operational_event.group.name %>
+                  <% end %>
+                </p>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= l(operational_event.starts_at, format: :long) %> to <%= l(operational_event.ends_at, format: :short) %></td>
+              <td class="px-6 py-4">
+                <div class="flex flex-wrap gap-2">
+                  <%= status_badge("#{operational_event.gap_count} gap".pluralize(operational_event.gap_count), operational_event.gap_count.positive? ? :amber : :green) %>
+                  <%= status_badge("#{operational_event.pending_response_count} waiting", operational_event.pending_response_count.positive? ? :amber : :slate) %>
+                </div>
+              </td>
+              <td class="px-6 py-4"><%= status_badge(operational_event.status.humanize, tone_for_status(operational_event.status)) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="p-6">
+      <%= render "shared/empty_state",
+        eyebrow: "Roster",
+        title: "No roster events yet",
+        description: "Create the first event to start collecting availability and building assignments for real running-day work.",
+        action: (link_to("Create event", new_operational_event_path, class: "btn-primary") if current_member.can_manage_roster?) %>
+    </div>
+  <% end %>
+</section>

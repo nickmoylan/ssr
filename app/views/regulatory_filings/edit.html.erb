@@ -1,0 +1,9 @@
+<% page_title "Edit filing" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: "Edit filing",
+  description: "Update the due date, submission state, and references without losing the filing history.",
+  icon: :file_stack %>
+
+<%= render "form", regulatory_filing: @regulatory_filing %>

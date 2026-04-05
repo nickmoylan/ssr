@@ -1,0 +1,39 @@
+<section class="app-card">
+  <div class="table-meta-row">
+    <p class="table-title">Reviewed findings</p>
+    <p class="table-subtitle">Edit the suggested status, summary, and recommendation before updating the stored findings.</p>
+  </div>
+  <div class="p-5">
+    <%= form_with model: ai_run, class: "space-y-5" do %>
+      <% Array(ai_run.output_payload["findings"]).each_with_index do |finding, index| %>
+        <% requirement = @requirement_lookup[finding["requirement_id"].to_i] %>
+        <div class="subtle-panel px-4 py-4">
+          <p class="text-sm font-semibold text-slate-900"><%= requirement&.title || "Requirement ##{finding["requirement_id"]}" %></p>
+          <div class="mt-4 grid gap-4">
+            <div>
+              <%= label_tag "ai_run_findings_#{index}_requirement_id", "Requirement id", class: "label" %>
+              <%= text_field_tag "ai_run[findings][#{index}][requirement_id]", finding["requirement_id"], class: form_field_classes %>
+            </div>
+            <div>
+              <%= label_tag "ai_run_findings_#{index}_status", "Status", class: "label" %>
+              <%= select_tag "ai_run[findings][#{index}][status]",
+                options_for_select(ComplianceFinding::STATUSES.map { |status| [ status.humanize, status ] }, finding["status"]),
+                class: form_field_classes %>
+            </div>
+            <div>
+              <%= label_tag "ai_run_findings_#{index}_summary", "Summary", class: "label" %>
+              <%= text_area_tag "ai_run[findings][#{index}][summary]", finding["summary"], rows: 4, class: form_field_classes %>
+            </div>
+            <div>
+              <%= label_tag "ai_run_findings_#{index}_recommendation", "Recommendation", class: "label" %>
+              <%= text_area_tag "ai_run[findings][#{index}][recommendation]", finding["recommendation"], rows: 4, class: form_field_classes %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+      <div class="flex justify-end">
+        <%= submit_tag "Update findings", class: "btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</section>

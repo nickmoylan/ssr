@@ -1,0 +1,16 @@
+<p>A dispute workflow step needs attention for <strong><%= @dispute.title %></strong>.</p>
+
+<p>
+  <strong><%= @dispute_step.title %></strong><br>
+  <%= @dispute_step.description.presence || @dispute_step.step_type.humanize %>
+</p>
+
+<p>
+  <% if @dispute_step.due_on.present? %>
+    Due on <%= l(@dispute_step.due_on, format: :long) %>.
+  <% else %>
+    No due date has been recorded yet.
+  <% end %>
+</p>
+
+<p><%= link_to "Open dispute", dispute_url(@dispute) %></p>

@@ -1,0 +1,80 @@
+<%= settings_shell(
+  active_tab: :jobs,
+  title: "Jobs",
+  description: "Review real Solid Queue activity, filter it down, and drill into the details of each job run.",
+  icon: :briefcase
+) do %>
+  <section class="app-card">
+    <%= form_with url: settings_jobs_path, method: :get, class: "filter-bar" do |form| %>
+      <div class="filter-grid">
+        <div>
+          <%= form.label :query, "Search", class: "label" %>
+          <%= form.search_field :query, value: params[:query], class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :status, class: "label" %>
+          <%= form.select :status, options_for_select(%w[queued running scheduled completed failed].map { |status| [ status.humanize, status ] }, params[:status]), { include_blank: "All statuses" }, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :queue, "Queue", class: "label" %>
+          <%= form.select :queue, options_for_select(@queue_names, params[:queue]), { include_blank: "All queues" }, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :job_class, "Job class", class: "label" %>
+          <%= form.select :job_class, options_for_select(@job_classes, params[:job_class]), { include_blank: "All job classes" }, class: form_field_classes %>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <%= form.label :from, "From", class: "label" %>
+            <%= form.date_field :from, value: params[:from], class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :to, "To", class: "label" %>
+            <%= form.date_field :to, value: params[:to], class: form_field_classes %>
+          </div>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <%= form.submit "Filter", class: "btn-primary" %>
+        <%= link_to "Clear", settings_jobs_path, class: "btn-secondary" %>
+      </div>
+    <% end %>
+
+    <% if @jobs.any? %>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead class="bg-slate-50">
+            <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+              <th class="px-6 py-4">Job</th>
+              <th class="px-6 py-4">Queue</th>
+              <th class="px-6 py-4">Status</th>
+              <th class="px-6 py-4">Created</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% @jobs.each do |job| %>
+              <% status = solid_queue_job_status(job, failed_job_ids: @failed_job_ids, running_job_ids: @running_job_ids, scheduled_job_ids: @scheduled_job_ids) %>
+              <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= settings_job_path(job) %>" class="cursor-pointer hover:bg-slate-50">
+                <td class="px-6 py-4">
+                  <p class="font-medium text-slate-900"><%= job.class_name %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= job.active_job_id.presence || "No Active Job id" %></p>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-600"><%= job.queue_name %></td>
+                <td class="px-6 py-4"><%= status_badge(status.humanize, tone_for_job_status(status)) %></td>
+                <td class="px-6 py-4 text-sm text-slate-600"><%= l(job.created_at, format: :long) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="p-6">
+        <%= render "shared/empty_state",
+          eyebrow: "Jobs",
+          title: "No matching jobs",
+          description: "When jobs are queued through Solid Queue they will appear here with the real queue, class, and status.",
+          action: link_to("Queue a test email", settings_email_path, class: "btn-primary") %>
+      </div>
+    <% end %>
+  </section>
+<% end %>

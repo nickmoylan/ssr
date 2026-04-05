@@ -1,0 +1,9 @@
+chair_supplier_interest:
+  organization: harbour
+  member: chair
+  title: Supplier relationship with AGM printer
+  description: Chair has a family connection to the printing supplier used for AGM packs.
+  interest_type: family
+  disclosed_on: 2026-04-03
+  active: true
+  notes: Must not vote on printer procurement decisions.

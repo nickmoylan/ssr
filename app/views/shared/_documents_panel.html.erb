@@ -1,0 +1,91 @@
+<% linked_documents = linkable.document_links.latest.includes(document: [ :document_type, :document_category, current_version: { file_attachment: :blob } ]) %>
+<% available_documents = current_organization.documents.preloaded.latest.reject { |document| !document.visible_to?(current_member) || linked_documents.any? { |link| link.document_id == document.id } } %>
+
+<section class="app-card">
+  <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div>
+      <p class="table-title">Linked documents</p>
+      <p class="table-subtitle">Keep the files that matter close to the work they support so nobody has to hunt through shared drives later.</p>
+    </div>
+    <% if can_manage %>
+      <%= link_to "Upload and attach", new_document_path(linkable_type: linkable.class.name, linkable_id: linkable.id, relationship_type: default_relationship), class: "btn-primary" %>
+    <% end %>
+  </div>
+
+  <% if linked_documents.any? %>
+    <div class="divide-y divide-slate-200">
+      <% linked_documents.each do |document_link| %>
+        <% document = document_link.document %>
+        <div class="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="text-sm font-semibold text-slate-900"><%= document.title %></p>
+              <%= status_badge(document.document_type.name, :blue) %>
+              <%= status_badge(document_link.relationship_label, :slate) %>
+            </div>
+            <p class="mt-1 text-sm text-slate-500">
+              <%= document.description.presence || "No extra description yet." %>
+            </p>
+            <p class="mt-1 text-sm text-slate-500">
+              <%= document.current_version ? "v#{document.current_version.version_number} · #{document.current_version.file_format.upcase}" : "No version uploaded yet" %>
+              · <%= document.visibility.humanize %>
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <%= link_to "Open", document, class: "btn-secondary" %>
+            <% if can_manage %>
+              <%= button_to "Remove", document_link_path(document_link), method: :delete, class: "btn-secondary" %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="p-6">
+      <%= render "shared/empty_state",
+        eyebrow: "Documents",
+        title: "No documents linked yet",
+        description: "Attach meeting packs, evidence, briefs, policies, or member-facing records right from this page." %>
+    </div>
+  <% end %>
+
+  <% if can_manage %>
+    <div class="border-t border-slate-200 p-5">
+      <div class="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <div class="space-y-4">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Attach an existing document</p>
+            <p class="mt-1 text-sm text-slate-500">Reuse something already in the central register instead of uploading another copy.</p>
+          </div>
+          <% if available_documents.any? %>
+            <%= form_with url: document_links_path, class: "grid gap-4 md:grid-cols-[minmax(0,1fr)_220px_auto]" do |form| %>
+              <%= form.hidden_field :linkable_type, value: linkable.class.name %>
+              <%= form.hidden_field :linkable_id, value: linkable.id %>
+              <div>
+                <%= form.label :document_id, "Document", class: "label" %>
+                <%= form.select :document_id, options_from_collection_for_select(available_documents, :id, :title), {}, class: form_field_classes %>
+              </div>
+              <div>
+                <%= form.label :relationship_type, "Relationship", class: "label" %>
+                <%= form.select :relationship_type, options_for_select(document_relationship_options, default_relationship), {}, class: form_field_classes %>
+              </div>
+              <div class="flex items-end">
+                <%= form.submit "Attach document", class: "btn-secondary w-full md:w-auto" %>
+              </div>
+            <% end %>
+          <% else %>
+            <p class="text-sm text-slate-500">Every visible document is already linked here, or there are no central documents available yet.</p>
+          <% end %>
+        </div>
+
+        <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+          <p class="text-sm font-semibold text-slate-900">Need a new file?</p>
+          <p class="mt-2 text-sm leading-6 text-slate-500">Use the upload path above to create a new central document and link it back to this record in one step.</p>
+          <div class="mt-4">
+            <%= link_to "Upload with link", new_document_path(linkable_type: linkable.class.name, linkable_id: linkable.id, relationship_type: default_relationship), class: "btn-primary" %>
+          </div>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</section>

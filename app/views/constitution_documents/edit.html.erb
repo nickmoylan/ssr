@@ -1,0 +1,12 @@
+<% page_title "Edit Constitution" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: "Edit constitution document",
+  description: "Replace the file or update the version details. Replacing the file will re-extract the clauses.",
+  icon: :document %>
+
+<%= render "form",
+  constitution_document: @constitution_document,
+  url: constitution_document_path(@constitution_document),
+  submit_label: "Save constitution" %>

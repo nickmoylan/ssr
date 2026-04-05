@@ -1,0 +1,9 @@
+<p>An officer appointment still needs compliance details completed.</p>
+
+<p>
+  <strong><%= @officer_appointment.role_definition.name %></strong><br>
+  Officer: <%= @officer_appointment.member.name %><br>
+  Gaps: <%= @officer_appointment.compliance_gaps.to_sentence %>
+</p>
+
+<p><%= link_to "Open appointment", officer_appointment_url(@officer_appointment) %></p>

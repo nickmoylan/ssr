@@ -1,0 +1,13 @@
+chair_admin_assignment:
+  organization: harbour
+  role_definition: administrator_role
+  member: chair
+  starts_on: 2026-01-01
+  notes: Administrative access
+
+volunteer_committee_assignment:
+  organization: harbour
+  role_definition: committee_role
+  member: volunteer
+  starts_on: 2026-02-01
+  notes: Committee support

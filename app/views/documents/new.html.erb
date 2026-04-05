@@ -1,0 +1,9 @@
+<% page_title "Upload document" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Records",
+  title: "Upload document",
+  description: "Add a central file once, classify it clearly, and link it back to the work it supports.",
+  icon: :folder_open %>
+
+<%= render "form", document: @document, link_context: @link_context %>

@@ -1,0 +1,7 @@
+<% flash.each do |type, message| %>
+  <% tone = type.to_s == "alert" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-700" %>
+  <div class="mb-6 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-sm <%= tone %>">
+    <span class="mt-0.5 size-2 rounded-full bg-current/70"></span>
+    <div><%= message %></div>
+  </div>
+<% end %>

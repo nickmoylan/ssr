@@ -1,0 +1,27 @@
+<section class="app-card">
+  <div class="table-meta-row">
+    <p class="table-title">Draft decisions</p>
+    <p class="table-subtitle">Edit the suggested decisions, then confirm to create them as draft governance records against the meeting.</p>
+  </div>
+  <div class="p-5">
+    <%= form_with model: ai_run, class: "space-y-5" do %>
+      <% Array(ai_run.output_payload["decisions"]).each_with_index do |decision, index| %>
+        <div class="subtle-panel px-4 py-4">
+          <div class="grid gap-4">
+            <div>
+              <%= label_tag "ai_run_decisions_#{index}_title", "Title", class: "label" %>
+              <%= text_field_tag "ai_run[decisions][#{index}][title]", decision["title"], class: form_field_classes %>
+            </div>
+            <div>
+              <%= label_tag "ai_run_decisions_#{index}_summary", "Summary", class: "label" %>
+              <%= text_area_tag "ai_run[decisions][#{index}][summary]", decision["summary"], rows: 5, class: form_field_classes %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+      <div class="flex justify-end">
+        <%= submit_tag "Create draft decisions", class: "btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</section>

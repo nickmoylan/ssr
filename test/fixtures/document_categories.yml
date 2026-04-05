@@ -1,0 +1,39 @@
+governance:
+  organization: harbour
+  name: Governance
+  code: governance
+  description: Meetings, decisions, and officer records.
+  active: true
+  sort_order: 10
+
+compliance:
+  organization: harbour
+  name: Compliance
+  code: compliance
+  description: Constitution, policies, and compliance evidence.
+  active: true
+  sort_order: 20
+
+operations:
+  organization: harbour
+  name: Operations
+  code: operations
+  description: Event briefs, rosters, and running-day records.
+  active: true
+  sort_order: 30
+
+people:
+  organization: harbour
+  name: People
+  code: people
+  description: Member-related records and internal forms.
+  active: true
+  sort_order: 50
+
+general:
+  organization: harbour
+  name: General
+  code: general
+  description: Everything else that still belongs in the central record.
+  active: true
+  sort_order: 70

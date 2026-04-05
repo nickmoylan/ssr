@@ -1,0 +1,9 @@
+<% page_title "New filing" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: "New filing",
+  description: "Create a tracked record for the next annual return, financial statements pack, or other statutory filing.",
+  icon: :file_stack %>
+
+<%= render "form", regulatory_filing: @regulatory_filing %>

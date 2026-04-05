@@ -1,0 +1,71 @@
+<%= settings_shell(
+  active_tab: :general,
+  title: "General settings",
+  description: "Edit the organisation details used across the register, governance records, and outgoing communication.",
+  icon: :building
+) do %>
+  <%= render "shared/form_errors", record: @organization %>
+
+  <%= form_with model: @organization, url: settings_general_path, method: :patch, class: "space-y-6" do |form| %>
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Organisation profile</h2>
+        <p class="mt-1 text-sm text-slate-500">Keep the primary identity details current so they flow through the rest of the system cleanly.</p>
+      </div>
+      <div class="form-section-body space-y-5">
+        <div class="grid gap-5 md:grid-cols-2">
+          <div>
+            <%= form.label :name, "Display name", class: "label" %>
+            <%= form.text_field :name, class: form_field_classes, required: true %>
+          </div>
+          <div>
+            <%= form.label :legal_name, class: "label" %>
+            <%= form.text_field :legal_name, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :timezone, class: "label" %>
+            <%= form.text_field :timezone, class: form_field_classes, required: true %>
+          </div>
+          <div>
+            <%= form.label :balance_date, class: "label" %>
+            <%= form.date_field :balance_date, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :incorporated_society_number, class: "label" %>
+            <%= form.text_field :incorporated_society_number, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :charities_registration_number, class: "label" %>
+            <%= form.text_field :charities_registration_number, class: form_field_classes %>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Primary contact</h2>
+        <p class="mt-1 text-sm text-slate-500">Use the details that members and officers should rely on when they need the official contact point.</p>
+      </div>
+      <div class="form-section-body space-y-5">
+        <div class="grid gap-5 md:grid-cols-2">
+          <div>
+            <%= form.label :primary_contact_email, class: "label" %>
+            <%= form.email_field :primary_contact_email, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :primary_contact_phone, class: "label" %>
+            <%= form.telephone_field :primary_contact_phone, class: form_field_classes %>
+          </div>
+        </div>
+        <div>
+          <%= form.label :postal_address, class: "label" %>
+          <%= form.text_area :postal_address, rows: 4, class: form_field_classes %>
+        </div>
+      </div>
+      <div class="form-section-footer">
+        <%= form.submit "Save general settings", class: "btn-primary" %>
+      </div>
+    </section>
+  <% end %>
+<% end %>

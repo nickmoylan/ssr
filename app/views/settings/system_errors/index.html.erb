@@ -1,0 +1,78 @@
+<%= settings_shell(
+  active_tab: :errors,
+  title: "Errors",
+  description: "Review persisted application errors, filter to what matters, and keep the triage state up to date.",
+  icon: :alert
+) do %>
+  <section class="app-card">
+    <%= form_with url: settings_system_errors_path, method: :get, class: "filter-bar" do |form| %>
+      <div class="filter-grid">
+        <div>
+          <%= form.label :query, "Search", class: "label" %>
+          <%= form.search_field :query, value: params[:query], class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :status, class: "label" %>
+          <%= form.select :status, options_for_select(SystemError::STATUSES.map { |status| [ status.humanize, status ] }, params[:status]), { include_blank: "All statuses" }, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :severity, class: "label" %>
+          <%= form.select :severity, options_for_select(SystemError::SEVERITIES.map { |severity| [ severity.humanize, severity ] }, params[:severity]), { include_blank: "All severities" }, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :module_name, "Module", class: "label" %>
+          <%= form.select :module_name, options_for_select(@module_names, params[:module_name]), { include_blank: "All modules" }, class: form_field_classes %>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <%= form.label :from, "From", class: "label" %>
+            <%= form.date_field :from, value: params[:from], class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :to, "To", class: "label" %>
+            <%= form.date_field :to, value: params[:to], class: form_field_classes %>
+          </div>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <%= form.submit "Filter", class: "btn-primary" %>
+        <%= link_to "Clear", settings_system_errors_path, class: "btn-secondary" %>
+      </div>
+    <% end %>
+
+    <% if @system_errors.any? %>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead class="bg-slate-50">
+            <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+              <th class="px-6 py-4">Summary</th>
+              <th class="px-6 py-4">Severity</th>
+              <th class="px-6 py-4">Status</th>
+              <th class="px-6 py-4">Last seen</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% @system_errors.each do |system_error| %>
+              <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= settings_system_error_path(system_error) %>" class="cursor-pointer hover:bg-slate-50">
+                <td class="px-6 py-4">
+                  <p class="font-medium text-slate-900"><%= system_error.message %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= system_error.module_name %> · <%= system_error.error_class %> · <%= pluralize(system_error.occurrences_count, "occurrence") %></p>
+                </td>
+                <td class="px-6 py-4"><%= status_badge(system_error.severity.humanize, tone_for_system_severity(system_error.severity)) %></td>
+                <td class="px-6 py-4"><%= status_badge(system_error.status.humanize, tone_for_system_error(system_error.status)) %></td>
+                <td class="px-6 py-4 text-sm text-slate-600"><%= l(system_error.last_seen_at, format: :long) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="p-6">
+        <%= render "shared/empty_state",
+          eyebrow: "Errors",
+          title: "No matching errors",
+          description: "When the app records operational errors, they will appear here with a readable summary first and the technical details behind each record." %>
+      </div>
+    <% end %>
+  </section>
+<% end %>

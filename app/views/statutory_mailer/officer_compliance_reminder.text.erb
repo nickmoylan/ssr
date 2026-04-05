@@ -1,0 +1,7 @@
+An officer appointment still needs compliance details completed.
+
+<%= @officer_appointment.role_definition.name %>
+Officer: <%= @officer_appointment.member.name %>
+Gaps: <%= @officer_appointment.compliance_gaps.to_sentence %>
+
+Open appointment: <%= officer_appointment_url(@officer_appointment) %>

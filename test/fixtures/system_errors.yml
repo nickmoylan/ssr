@@ -1,0 +1,15 @@
+mail_failure:
+  organization: harbour
+  environment: test
+  severity: error
+  module_name: communications.update_delivery
+  error_class: StandardError
+  message: SMTP timeout
+  backtrace_excerpt: app/mailers/update_mailer.rb:10
+  context_json:
+    email: chair@harbourvolunteers.org.nz
+  fingerprint: mail-failure
+  status: open
+  first_seen_at: <%= 1.day.ago %>
+  last_seen_at: <%= Time.current %>
+  occurrences_count: 2

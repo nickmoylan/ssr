@@ -1,0 +1,13 @@
+secretary_pending:
+  organization: harbour
+  decision: agm_timeline
+  approver: secretary
+  status: pending
+
+chair_approved:
+  organization: harbour
+  decision: agm_timeline
+  approver: chair
+  status: approved
+  decided_at: 2026-04-05 10:00:00
+  comment: Ready to proceed

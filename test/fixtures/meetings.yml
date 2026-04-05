@@ -1,0 +1,9 @@
+april_committee:
+  organization: harbour
+  group: governance
+  title: April Committee Meeting
+  held_on: 2026-04-10
+  location: Clubrooms
+  status: scheduled
+  meeting_kind: committee
+  notes: Monthly governance review

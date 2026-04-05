@@ -1,0 +1,32 @@
+<%= settings_shell(
+  active_tab: :statutory,
+  title: "Edit registered office",
+  description: "Adjust the official address record while preserving the history.",
+  icon: :archive
+) do %>
+  <%= render "shared/form_errors", record: @registered_office_record %>
+
+  <%= form_with model: [ :settings, @registered_office_record ], class: "space-y-6" do |form| %>
+    <section class="section-card">
+      <div class="form-section-body space-y-5">
+        <div>
+          <%= form.label :address, class: "label" %>
+          <%= form.text_area :address, rows: 4, class: form_field_classes %>
+        </div>
+        <div class="grid gap-5 md:grid-cols-2">
+          <div>
+            <%= form.label :effective_on, class: "label" %>
+            <%= form.date_field :effective_on, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :ended_on, class: "label" %>
+            <%= form.date_field :ended_on, class: form_field_classes %>
+          </div>
+        </div>
+      </div>
+      <div class="form-section-footer">
+        <%= form.submit "Save office record", class: "btn-primary" %>
+      </div>
+    </section>
+  <% end %>
+<% end %>

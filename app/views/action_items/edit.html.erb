@@ -1,0 +1,8 @@
+<% page_title "Edit action item" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance",
+  title: "Edit #{@action_item.title}",
+  description: "Update ownership, timing, or completion state without losing the governance trail." %>
+
+<%= render "form", action_item: @action_item %>

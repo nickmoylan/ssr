@@ -1,0 +1,19 @@
+agm_notice:
+  organization: harbour
+  meeting: april_committee
+  decision: agm_timeline
+  owner: chair
+  title: Draft AGM notice
+  details: Prepare and circulate the AGM notice draft.
+  status: open
+  due_on: 2026-04-01
+
+venue_booking:
+  organization: harbour
+  meeting: april_committee
+  decision: agm_timeline
+  owner: volunteer
+  title: Confirm AGM venue booking
+  details: Check availability and confirm the booking in writing.
+  status: in_progress
+  due_on: 2026-04-12

@@ -1,0 +1,18 @@
+<p>Kia ora <%= @member.first_name %>,</p>
+
+<p><strong><%= @event.title %></strong> needs availability responses for the upcoming roster.</p>
+
+<p>
+  When: <%= l(@event.starts_at, format: :long) %> to <%= l(@event.ends_at, format: :long) %><br>
+  <% if @event.group.present? %>
+    Group: <%= @event.group.name %><br>
+  <% end %>
+  Event type: <%= @event.event_type.humanize %>
+</p>
+
+<p>Please open the event and record whether you are available, unavailable, or would prefer not to be assigned.</p>
+
+<p><%= link_to "Respond to availability", operational_event_url(@event) %></p>
+
+<p>Ngā mihi,</p>
+<p><%= @organization_display_name %></p>

@@ -1,0 +1,68 @@
+<% page_title "Groups" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Configuration",
+  title: "Working groups",
+  description: "Use groups for real volunteer structures such as fundraising, events, or communications.",
+  icon: :folders %>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  <section class="metric-card-soft">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Active groups</p>
+      <%= ui_icon(:check, classes: "size-4 text-emerald-500") %>
+    </div>
+    <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @groups.count(&:active?) %></p>
+  </section>
+  <section class="metric-card-soft">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Hidden groups</p>
+      <%= ui_icon(:clock, classes: "size-4 text-slate-500") %>
+    </div>
+    <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @groups.count { |group| !group.active? } %></p>
+  </section>
+  <section class="metric-card-soft">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Configured teams</p>
+      <%= ui_icon(:folders, classes: "size-4 text-blue-500") %>
+    </div>
+    <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @groups.count %></p>
+  </section>
+</div>
+
+<div class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+  <section class="table-shell">
+    <div class="table-meta-row">
+      <p class="table-title">Current groups</p>
+      <p class="table-subtitle"><%= pluralize(@groups.count, "group") %> available for member assignment.</p>
+    </div>
+    <div class="divide-y divide-slate-200">
+      <% @groups.each do |group| %>
+        <div class="px-5 py-4">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="font-medium text-slate-900"><%= group.name %></p>
+              <p class="mt-1 text-sm text-slate-500"><%= group.description.presence || "No description yet." %></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <%= status_badge group.active? ? "Active" : "Hidden", group.active? ? :green : :slate %>
+              <%= link_to "Edit", edit_group_path(group), class: "btn-secondary" %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="space-y-4">
+    <div class="rounded-xl border border-slate-200 bg-white px-6 py-5 shadow-sm">
+      <div class="page-icon-chip">
+        <%= ui_icon(:folders, classes: "size-5") %>
+      </div>
+      <p class="eyebrow mt-4">New group</p>
+      <h2 class="mt-2 text-xl font-semibold tracking-tight text-slate-900">Add a group</h2>
+      <p class="mt-2 text-sm text-slate-500">Create a working group without leaving the configuration view.</p>
+    </div>
+    <%= render "form", group: @group %>
+  </section>
+</div>

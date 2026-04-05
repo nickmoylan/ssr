@@ -1,0 +1,50 @@
+<%= render "shared/form_errors", record: meeting %>
+
+<%= form_with model: meeting, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Meeting details</h2>
+      <p class="mt-1 text-sm text-slate-500">Schedule the meeting first so decisions and follow-up actions can be attached to a real governance event.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :title, class: "label" %>
+          <%= form.text_field :title, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :held_on, class: "label" %>
+          <%= form.date_field :held_on, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :location, class: "label" %>
+          <%= form.text_field :location, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :meeting_kind, "Meeting type", class: "label" %>
+          <%= form.select :meeting_kind, meeting_kind_options, {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :group_id, "Group", class: "label" %>
+          <%= form.collection_select :group_id, @groups, :id, :name, { include_blank: "Organisation-wide meeting" }, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :status, class: "label" %>
+          <%= form.select :status, Meeting::STATUSES.map { |status| [ status.humanize, status ] }, {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :quorum_override, "Quorum override", class: "label" %>
+          <%= form.number_field :quorum_override, class: form_field_classes, min: 1, placeholder: "Use default if blank" %>
+        </div>
+      </div>
+      <div>
+        <%= form.label :notes, class: "label" %>
+        <%= form.text_area :notes, rows: 5, class: form_field_classes %>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", meeting.persisted? ? meeting_path(meeting) : meetings_path, class: "btn-secondary" %>
+      <%= form.submit meeting.persisted? ? "Save meeting" : "Create meeting", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

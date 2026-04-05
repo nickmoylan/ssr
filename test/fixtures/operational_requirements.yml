@@ -1,0 +1,14 @@
+running_day_duty_coordinator:
+  operational_event: sunday_running_day
+  operational_role_definition: duty_coordinator
+  required_count: 1
+
+running_day_sign_on:
+  operational_event: sunday_running_day
+  operational_role_definition: sign_on_desk
+  required_count: 1
+
+running_day_marshal:
+  operational_event: sunday_running_day
+  operational_role_definition: marshal
+  required_count: 2

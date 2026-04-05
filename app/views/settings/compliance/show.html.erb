@@ -1,0 +1,158 @@
+<%= settings_shell(
+  active_tab: :compliance,
+  title: "Compliance defaults",
+  description: "Set the review timing and baseline compliance packs the organisation wants to track.",
+  icon: :scale
+) do %>
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Current compliance state</p>
+      <p class="table-subtitle">These defaults feed the live compliance matrix and constitution review workflow.</p>
+    </div>
+    <div class="grid gap-4 p-4 md:grid-cols-3">
+      <div class="inline-note">
+        <p class="font-medium text-slate-900">Current constitution</p>
+        <p class="mt-1 text-slate-500"><%= @current_constitution_document ? @current_constitution_document.version_label : "No constitution uploaded yet." %></p>
+      </div>
+      <div class="inline-note">
+        <p class="font-medium text-slate-900">Enabled frameworks</p>
+        <p class="mt-1 text-slate-500"><%= pluralize(@frameworks.count, "framework") %> active from settings.</p>
+      </div>
+      <div class="inline-note">
+        <p class="font-medium text-slate-900">Live gaps</p>
+        <p class="mt-1 text-slate-500"><%= pluralize(@gap_count, "gap") %> currently showing in the compliance matrix.</p>
+      </div>
+    </div>
+    <div class="border-t border-slate-200 px-5 py-4">
+      <div class="inline-note">
+        <p class="font-medium text-slate-900">Governance review timing</p>
+        <p class="mt-1 text-slate-500">
+          <% if @governance_review_due %>
+            Review is overdue now.
+          <% elsif @governance_review_warning %>
+            Review is due by <%= l(@governance_review_due_on, format: :long) %>, which is inside the warning window.
+          <% elsif @governance_review_due_on.present? %>
+            Review is next due on <%= l(@governance_review_due_on, format: :long) %>.
+          <% else %>
+            No governance meeting has been recorded yet, so the review cycle has not started.
+          <% end %>
+        </p>
+      </div>
+    </div>
+    <div class="border-t border-slate-200 px-5 py-4">
+      <%= link_to "Open compliance matrix", compliance_findings_path, class: "btn-secondary" %>
+    </div>
+  </section>
+
+  <%= render "shared/form_errors", record: @compliance_setting %>
+
+  <%= form_with model: @compliance_setting, url: settings_compliance_path, method: :patch do |form| %>
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Review timing</h2>
+        <p class="mt-1 text-sm text-slate-500">Keep the default governance review timing visible and consistent.</p>
+      </div>
+      <div class="form-section-body space-y-5">
+        <div class="grid gap-5 md:grid-cols-2">
+          <div>
+            <%= form.label :governance_review_cycle_months, class: "label" %>
+            <%= form.number_field :governance_review_cycle_months, class: form_field_classes, min: 1 %>
+          </div>
+          <div>
+            <%= form.label :warning_threshold_days, "Warn this many days before review is due", class: "label" %>
+            <%= form.number_field :warning_threshold_days, class: form_field_classes, min: 1 %>
+          </div>
+          <div>
+            <%= form.label :filing_warning_threshold_days, "Warn this many days before filings are due", class: "label" %>
+            <%= form.number_field :filing_warning_threshold_days, class: form_field_classes, min: 1 %>
+          </div>
+          <div>
+            <%= form.label :default_reminder_window_days, "Default reminder window", class: "label" %>
+            <%= form.number_field :default_reminder_window_days, class: form_field_classes, min: 1 %>
+          </div>
+          <div>
+            <%= form.label :dispute_step_warning_days, "Warn this many days before dispute steps are due", class: "label" %>
+            <%= form.number_field :dispute_step_warning_days, class: form_field_classes, min: 1 %>
+          </div>
+          <div>
+            <%= form.label :officer_compliance_warning_days, "Warn this many days before officer compliance follow-up", class: "label" %>
+            <%= form.number_field :officer_compliance_warning_days, class: form_field_classes, min: 1 %>
+          </div>
+          <div>
+            <%= form.label :committee_meeting_frequency_days, "Committee meeting threshold (days)", class: "label" %>
+            <%= form.number_field :committee_meeting_frequency_days, class: form_field_classes, min: 1 %>
+          </div>
+          <div>
+            <%= form.label :committee_quorum_count, "Default committee quorum", class: "label" %>
+            <%= form.number_field :committee_quorum_count, class: form_field_classes, min: 1 %>
+          </div>
+          <div>
+            <%= form.label :general_meeting_quorum_count, "Default general meeting quorum", class: "label" %>
+            <%= form.number_field :general_meeting_quorum_count, class: form_field_classes, min: 1 %>
+          </div>
+        </div>
+        <div class="grid gap-3 md:grid-cols-2">
+          <label class="selection-card">
+            <%= form.check_box :incorporated_societies_pack_enabled, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900">Incorporated societies pack</span>
+              <span class="mt-1 block text-sm text-slate-500">Use defaults aligned with incorporated society governance needs.</span>
+            </span>
+          </label>
+          <label class="selection-card">
+            <%= form.check_box :charities_pack_enabled, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900">Charities pack</span>
+              <span class="mt-1 block text-sm text-slate-500">Use defaults aligned with charity registration obligations.</span>
+            </span>
+          </label>
+          <label class="selection-card">
+            <%= form.check_box :financial_membership_required_for_voting, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900">Financial standing required to vote</span>
+              <span class="mt-1 block text-sm text-slate-500">Use financial standing when deciding whether a member can vote in governance workflows.</span>
+            </span>
+          </label>
+          <label class="selection-card">
+            <%= form.check_box :financial_membership_required_for_office, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900">Financial standing required for office</span>
+              <span class="mt-1 block text-sm text-slate-500">Use financial standing when deciding whether a member can hold office.</span>
+            </span>
+          </label>
+        </div>
+      </div>
+      <div class="form-section-footer">
+        <%= form.submit "Save compliance defaults", class: "btn-primary" %>
+      </div>
+    </section>
+  <% end %>
+
+  <section class="app-card">
+    <div class="table-meta-row flex items-center justify-between">
+      <div>
+        <p class="table-title">Statutory records</p>
+        <p class="table-subtitle">The office, contact, filing, dispute, and officer workflow records live alongside the matrix, not outside it.</p>
+      </div>
+      <%= link_to "Open statutory records", settings_statutory_path, class: "btn-secondary" %>
+    </div>
+  </section>
+
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Enabled packs</p>
+      <p class="table-subtitle">Requirement packs stay honest by reading from stored framework records, not hardcoded lists in the UI.</p>
+    </div>
+    <div class="grid gap-3 p-4">
+      <% @frameworks.each do |framework| %>
+        <div class="selection-card">
+          <div>
+            <p class="text-sm font-semibold text-slate-900"><%= framework.name %></p>
+            <p class="mt-1 text-sm text-slate-500"><%= framework.version %> · <%= framework.jurisdiction %></p>
+          </div>
+          <%= status_badge pluralize(framework.compliance_requirements.active.count, "requirement"), :blue %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+<% end %>

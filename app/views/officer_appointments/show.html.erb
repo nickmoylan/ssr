@@ -1,0 +1,45 @@
+<% page_title @officer_appointment.role_definition.name %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: @officer_appointment.role_definition.name,
+  description: "#{@officer_appointment.member.name} · appointed #{@officer_appointment.appointed_on.to_fs(:long)}",
+  icon: :shield,
+  actions: link_to("Edit appointment", edit_officer_appointment_path(@officer_appointment), class: "btn-primary") %>
+
+<div class="space-y-6">
+  <section class="app-card p-6">
+    <div class="grid gap-4 md:grid-cols-4">
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Appointment status</p>
+        <div class="mt-3 flex items-center gap-3">
+          <p class="text-base font-semibold text-slate-900"><%= @officer_appointment.status.humanize %></p>
+          <%= status_badge @officer_appointment.status.humanize, tone_for_status(@officer_appointment.status) %>
+        </div>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Consent</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @officer_appointment.consent_on ? l(@officer_appointment.consent_on, format: :long) : "Missing" %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Qualification</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @officer_appointment.qualification_status.humanize %></p>
+        <p class="mt-1 text-sm text-slate-500"><%= @officer_appointment.qualification_certified_on ? "Certified #{l(@officer_appointment.qualification_certified_on, format: :long)}" : "Not certified yet" %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Disqualification check</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @officer_appointment.disqualification_checked_on ? l(@officer_appointment.disqualification_checked_on, format: :long) : "Missing" %></p>
+      </div>
+    </div>
+    <% if @officer_appointment.compliance_gaps.any? %>
+      <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <strong>Still needed:</strong> <%= @officer_appointment.compliance_gaps.to_sentence %>.
+      </div>
+    <% end %>
+  </section>
+
+  <%= render "shared/documents_panel",
+    linkable: @officer_appointment,
+    can_manage: current_member.can_manage_governance?,
+    default_relationship: "evidence" %>
+</div>

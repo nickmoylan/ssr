@@ -1,0 +1,88 @@
+<% page_title "Clause #{@clause.clause_number}" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: "Clause #{@clause.clause_number}",
+  description: @clause.heading.presence || "Mapped from #{@constitution_document.version_label}",
+  icon: :document,
+  actions: link_to("Back to constitution", constitution_document_path(@constitution_document), class: "btn-secondary") %>
+
+<div class="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
+  <section class="app-card p-6">
+    <p class="detail-label">Clause text</p>
+    <div class="mt-4 whitespace-pre-wrap text-sm leading-7 text-slate-700"><%= @clause.body %></div>
+    <div class="mt-5 flex items-center gap-3 text-sm text-slate-500">
+      <span>Page <%= @clause.page_number || "Not captured" %></span>
+      <span>·</span>
+      <span><%= pluralize(@mappings.count, "mapping") %></span>
+    </div>
+  </section>
+
+  <div class="space-y-6">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Current mappings</p>
+        <p class="table-subtitle">Adjust the mapped status or rationale if human review changes the judgement.</p>
+      </div>
+      <% if @mappings.any? %>
+        <div class="divide-y divide-slate-200">
+          <% @mappings.each do |mapping| %>
+            <div class="px-5 py-5">
+              <%= form_with model: mapping, class: "space-y-4" do |form| %>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-900"><%= mapping.compliance_requirement.title %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= mapping.reviewed_by&.name || "Unreviewed" %> · <%= mapping.reviewed_at ? l(mapping.reviewed_at, format: :long) : "Not reviewed yet" %></p>
+                  </div>
+                  <%= status_badge mapping.status.humanize, tone_for_compliance_status(mapping.status) %>
+                </div>
+                <div class="grid gap-4 md:grid-cols-[0.35fr_0.65fr]">
+                  <div>
+                    <%= form.label :status, class: "label" %>
+                    <%= form.select :status, ClauseMapping::STATUSES.map { |status| [ status.humanize, status ] }, {}, class: form_field_classes %>
+                  </div>
+                  <div>
+                    <%= form.label :rationale, class: "label" %>
+                    <%= form.text_area :rationale, rows: 4, class: form_field_classes %>
+                  </div>
+                </div>
+                <div class="flex justify-end">
+                  <%= form.submit "Save mapping", class: "btn-secondary" %>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="px-5 py-6 text-sm text-slate-500">No mappings have been created for this clause yet.</div>
+      <% end %>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Add mapping</p>
+        <p class="table-subtitle">Create a manual mapping when AI suggestions are not enough or human review is needed first.</p>
+      </div>
+      <div class="p-5">
+        <%= form_with model: @new_mapping, class: "space-y-4" do |form| %>
+          <%= hidden_field_tag "clause_mapping[constitution_clause_id]", @clause.id %>
+          <div>
+            <%= form.label :compliance_requirement_id, "Requirement", class: "label" %>
+            <%= form.collection_select :compliance_requirement_id, @available_requirements, :id, :title, { prompt: "Choose a requirement" }, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :status, class: "label" %>
+            <%= form.select :status, ClauseMapping::STATUSES.map { |status| [ status.humanize, status ] }, {}, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :rationale, class: "label" %>
+            <%= form.text_area :rationale, rows: 5, class: form_field_classes %>
+          </div>
+          <div class="flex justify-end">
+            <%= form.submit "Add mapping", class: "btn-primary" %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  </div>
+</div>

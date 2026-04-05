@@ -1,0 +1,8 @@
+<%= settings_shell(
+  active_tab: :communications,
+  title: "Edit communication template",
+  description: "Update the live template content and the composer will pick it up straight away.",
+  icon: :document
+) do %>
+  <%= render "form", communication_template: @communication_template %>
+<% end %>

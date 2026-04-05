@@ -1,0 +1,8 @@
+Kia ora <%= @member.first_name.presence || @member.name %>,
+
+This is a live test email from the settings area for <%= @organization_display_name %>.
+
+<%= @message %>
+
+Sender: <%= @from_address %>
+Reply-to: <%= @reply_to_email %>

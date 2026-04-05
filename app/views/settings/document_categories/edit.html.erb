@@ -1,0 +1,15 @@
+<%= settings_shell(
+  active_tab: :documents,
+  title: "Edit document category",
+  description: "Update the broad categories used to retrieve records without relying on folders.",
+  icon: :folder_open,
+  actions: link_to("Back to documents", settings_documents_path, class: "btn-secondary")
+) do %>
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Document category</p>
+      <p class="table-subtitle">Changes apply immediately to filters, labels, and linked workflow records.</p>
+    </div>
+    <%= render "settings/documents/document_category_form", document_category: @document_category %>
+  </section>
+<% end %>

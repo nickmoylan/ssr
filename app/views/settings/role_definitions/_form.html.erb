@@ -1,0 +1,68 @@
+<%= render "shared/form_errors", record: role_definition %>
+
+<%= form_with model: [ :settings, role_definition ], class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900"><%= role_definition.persisted? ? "Edit role definition" : "Add role definition" %></h2>
+      <p class="mt-1 text-sm text-slate-500">Always show the local title. Canonical meaning exists only to drive internal governance logic.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :name, "Local title", class: "label" %>
+          <%= form.text_field :name, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :canonical_kind, "Canonical meaning", class: "label" %>
+          <%= form.select :canonical_kind, options_for_select(RoleDefinition::CANONICAL_KINDS.map { |kind| [ kind.humanize, kind ] }, role_definition.canonical_kind), { include_blank: "Local-only role" }, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :code, class: "label" %>
+          <%= form.text_field :code, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :category, class: "label" %>
+          <%= form.select :category, RoleDefinition::CATEGORIES.map { |category| [ category.humanize, category ] }, {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :sort_order, class: "label" %>
+          <%= form.number_field :sort_order, class: form_field_classes %>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 pt-8">
+          <label class="inline-flex items-center gap-3 text-sm text-slate-700">
+            <%= form.check_box :active, class: "size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            Active
+          </label>
+          <label class="inline-flex items-center gap-3 text-sm text-slate-700">
+            <%= form.check_box :officer_role, class: "size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            Officer role
+          </label>
+        </div>
+      </div>
+      <div>
+        <%= form.label :description, class: "label" %>
+        <%= form.text_area :description, rows: 4, class: form_field_classes %>
+      </div>
+      <div class="grid gap-3 md:grid-cols-2">
+        <label class="selection-card">
+          <%= form.check_box :elected, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+          <span>
+            <span class="block font-medium text-slate-900">Elected</span>
+            <span class="mt-1 block text-sm text-slate-500">Use when the role is normally filled through an election cycle.</span>
+          </span>
+        </label>
+        <label class="selection-card">
+          <%= form.check_box :appointable, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+          <span>
+            <span class="block font-medium text-slate-900">Appointable</span>
+            <span class="mt-1 block text-sm text-slate-500">Keep this enabled when members can be assigned into the role from the product.</span>
+          </span>
+        </label>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", settings_role_definitions_path, class: "btn-secondary" %>
+      <%= form.submit role_definition.persisted? ? "Save role" : "Create role", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

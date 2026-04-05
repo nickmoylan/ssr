@@ -1,0 +1,82 @@
+<%= render "shared/form_errors", record: interest_disclosure %>
+
+<%= form_with model: interest_disclosure, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Disclosure</h2>
+      <p class="mt-1 text-sm text-slate-500">Record the interest itself first, then add matter-specific register entries underneath it.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :member_id, "Member", class: "label" %>
+          <%= form.select :member_id, options_from_collection_for_select(current_organization.members.active.alphabetically, :id, :name, interest_disclosure.member_id), {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :interest_type, class: "label" %>
+          <%= form.select :interest_type, options_for_select(interest_type_options, interest_disclosure.interest_type), {}, class: form_field_classes %>
+        </div>
+        <div class="md:col-span-2">
+          <%= form.label :title, class: "label" %>
+          <%= form.text_field :title, class: form_field_classes, required: true %>
+        </div>
+        <div class="md:col-span-2">
+          <%= form.label :description, class: "label" %>
+          <%= form.text_area :description, rows: 4, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :disclosed_on, class: "label" %>
+          <%= form.date_field :disclosed_on, class: form_field_classes %>
+        </div>
+        <label class="selection-card">
+          <%= form.check_box :active, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+          <span>
+            <span class="block font-medium text-slate-900">Keep disclosure active</span>
+            <span class="mt-1 block text-sm text-slate-500">Turn this off only when the interest no longer applies.</span>
+          </span>
+        </label>
+        <div class="md:col-span-2">
+          <%= form.label :notes, class: "label" %>
+          <%= form.text_area :notes, rows: 3, class: form_field_classes %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <% if params[:related_type].present? || params.dig(:interest_disclosure, :related_type).present? %>
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Initial register entry</h2>
+        <p class="mt-1 text-sm text-slate-500">This disclosure will also be linked to the matter you came from.</p>
+      </div>
+      <div class="form-section-body space-y-5">
+        <%= form.hidden_field :related_type, value: params[:related_type] || params.dig(:interest_disclosure, :related_type) %>
+        <%= form.hidden_field :related_id, value: params[:related_id] || params.dig(:interest_disclosure, :related_id) %>
+        <div>
+          <%= form.label :action_taken, class: "label" %>
+          <%= form.text_area :action_taken, value: params.dig(:interest_disclosure, :action_taken), rows: 3, class: form_field_classes, placeholder: "Recused from the vote, updated the minutes, and recorded the disclosure." %>
+        </div>
+        <div class="grid gap-3 md:grid-cols-2">
+          <label class="selection-card">
+            <%= form.check_box :recusal_required, checked: params.dig(:interest_disclosure, :recusal_required).present?, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900">Recusal required</span>
+              <span class="mt-1 block text-sm text-slate-500">Use when the person should step back from the matter.</span>
+            </span>
+          </label>
+          <label class="selection-card">
+            <%= form.check_box :recusal_recorded, checked: params.dig(:interest_disclosure, :recusal_recorded).present?, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900">Recusal recorded</span>
+              <span class="mt-1 block text-sm text-slate-500">Tick this when the record clearly shows the recusal happened.</span>
+            </span>
+          </label>
+        </div>
+      </div>
+    </section>
+  <% end %>
+
+  <div class="flex justify-end">
+    <%= form.submit class: "btn-primary" %>
+  </div>
+<% end %>

@@ -1,0 +1,50 @@
+<%= render "shared/form_errors", record: action_item %>
+
+<%= form_with model: action_item, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Action record</h2>
+      <p class="mt-1 text-sm text-slate-500">Capture the owner, due date, and governance context so the follow-up stays visible and accountable.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div class="md:col-span-2">
+          <%= form.label :title, class: "label" %>
+          <%= form.text_field :title, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :owner_id, "Owner", class: "label" %>
+          <%= form.collection_select :owner_id, @owners, :id, :name, {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :due_on, class: "label" %>
+          <%= form.date_field :due_on, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :meeting_id, "Meeting", class: "label" %>
+          <%= form.collection_select :meeting_id, @meetings, :id, :title, { include_blank: "Not tied to a meeting" }, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :decision_id, "Decision", class: "label" %>
+          <%= form.collection_select :decision_id, @decisions, :id, :title, { include_blank: "Not tied to a decision" }, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :group_id, "Group", class: "label" %>
+          <%= form.collection_select :group_id, @groups, :id, :name, { include_blank: "No group scope" }, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :status, class: "label" %>
+          <%= form.select :status, ActionItem::STATUSES.map { |status| [ status.humanize, status ] }, {}, class: form_field_classes %>
+        </div>
+      </div>
+      <div>
+        <%= form.label :details, class: "label" %>
+        <%= form.text_area :details, rows: 5, class: form_field_classes %>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", action_item.persisted? ? action_item_path(action_item) : action_items_path, class: "btn-secondary" %>
+      <%= form.submit action_item.persisted? ? "Save action item" : "Create action item", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

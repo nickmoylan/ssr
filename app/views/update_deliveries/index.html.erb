@@ -1,0 +1,55 @@
+<% page_title "Delivery Tracking" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Communications",
+  title: "Delivery tracking",
+  description: "Recipient-by-recipient delivery results for #{@update.title}.",
+  icon: :megaphone,
+  actions: link_to("Back to update", @update, class: "btn-secondary") %>
+
+<section class="app-card">
+  <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div>
+      <p class="table-title">Deliveries</p>
+      <p class="table-subtitle">Real email attempts recorded against this update.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <span class="toolbar-chip"><%= pluralize(@update_deliveries.size, "delivery") %></span>
+      <span class="toolbar-chip"><%= @update.audience_label %></span>
+    </div>
+  </div>
+
+  <% if @update_deliveries.any? %>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <th class="px-6 py-4">Recipient</th>
+            <th class="px-6 py-4">Email</th>
+            <th class="px-6 py-4">Status</th>
+            <th class="px-6 py-4">Sent</th>
+            <th class="px-6 py-4">Notes</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% @update_deliveries.each do |delivery| %>
+            <tr>
+              <td class="px-6 py-4 text-sm font-medium text-slate-900"><%= delivery.member.name %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= delivery.email %></td>
+              <td class="px-6 py-4"><%= status_badge delivery.status.humanize, tone_for_status(delivery.status) %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= delivery.sent_at ? l(delivery.sent_at, format: :long) : "Not sent" %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= delivery.error_message.presence || "Delivered successfully" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="p-6">
+      <%= render "shared/empty_state",
+        eyebrow: "Deliveries",
+        title: "No deliveries recorded",
+        description: "This update has not been published with email delivery enabled." %>
+    </div>
+  <% end %>
+</section>

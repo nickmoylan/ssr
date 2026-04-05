@@ -1,0 +1,50 @@
+<%= render "shared/form_errors", record: role_definition %>
+
+<%= form_with model: role_definition, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Role definition</h2>
+      <p class="mt-1 text-sm text-slate-500">Blend the organisation’s local naming with the governance role that sits underneath it.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div>
+        <%= form.label :name, "Local title", class: "label" %>
+        <%= form.text_field :name, class: form_field_classes, required: true %>
+        <p class="hint">Use the title your organisation actually uses, such as President, Chairperson, or Team Lead.</p>
+      </div>
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :canonical_kind, "Canonical meaning", class: "label" %>
+          <%= form.select :canonical_kind, RoleDefinition::CANONICAL_KINDS.map { |kind| [ kind.humanize, kind ] }, {}, class: form_field_classes %>
+          <p class="hint">This keeps the governance meaning stable even when the local title changes.</p>
+        </div>
+        <div>
+          <%= form.label :category, class: "label" %>
+          <%= form.select :category, RoleDefinition::CATEGORIES.map { |category| [ category.humanize, category ] }, {}, class: form_field_classes %>
+        </div>
+      </div>
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :position, class: "label" %>
+          <%= form.number_field :position, class: form_field_classes %>
+        </div>
+        <div class="space-y-3 rounded-xl border border-slate-200 px-4 py-4">
+          <label class="flex items-center justify-between gap-3">
+            <span class="text-sm font-medium text-slate-900">Officer role</span>
+            <%= form.check_box :officer, class: "size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+          </label>
+          <label class="flex items-center justify-between gap-3">
+            <span class="text-sm font-medium text-slate-900">Active</span>
+            <%= form.check_box :active, class: "size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <% if role_definition.persisted? %>
+        <%= link_to "Cancel", role_definitions_path, class: "btn-secondary" %>
+      <% end %>
+      <%= form.submit role_definition.persisted? ? "Save role" : "Add role", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

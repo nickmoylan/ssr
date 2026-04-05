@@ -1,0 +1,3 @@
+harbour:
+  organization: harbour
+  default_visibility: committee_only

@@ -1,0 +1,8 @@
+<% page_title "Edit meeting" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance",
+  title: "Edit #{@meeting.title}",
+  description: "Update the meeting details without losing linked decisions and actions." %>
+
+<%= render "form", meeting: @meeting %>

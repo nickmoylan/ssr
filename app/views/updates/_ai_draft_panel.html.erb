@@ -1,0 +1,48 @@
+<section class="app-card">
+  <div class="table-meta-row flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div>
+      <p class="table-title">AI assist</p>
+      <p class="table-subtitle">Draft a review-ready update from a short brief. The draft is editable before it becomes a real update record.</p>
+    </div>
+    <%= status_badge(settings_resolver.ai_provider_configured? ? "Configured" : "Not configured", settings_resolver.ai_provider_configured? ? :green : :amber) %>
+  </div>
+  <div class="p-5">
+    <%= form_with url: ai_runs_path, class: "space-y-5" do %>
+      <%= hidden_field_tag :assistant_name, "update_writer" %>
+      <%= hidden_field_tag :context_type, "Organization" %>
+      <%= hidden_field_tag :context_id, current_organization.id %>
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= label_tag :template_name, "Template hint", class: "label" %>
+          <%= select_tag :template_name, options_for_select(@communication_templates.map { |template| [ template.name, template.name ] }), include_blank: "No template hint", class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :audience_kind, "Audience", class: "label" %>
+          <%= select_tag :audience_kind,
+            options_for_select([
+              [ "All members", "all_members" ],
+              [ "Committee", "committee" ],
+              [ "Officers", "officers" ],
+              [ "Group", "group" ]
+            ]),
+            class: form_field_classes %>
+        </div>
+      </div>
+      <div class="max-w-md">
+        <%= label_tag :group_id, "Group", class: "label" %>
+        <%= select_tag :group_id, options_from_collection_for_select(@groups, :id, :name), include_blank: "Choose a group when needed", class: form_field_classes %>
+      </div>
+      <div>
+        <%= label_tag :audience_label, "Audience note", class: "label" %>
+        <%= text_field_tag :audience_label, "Members who need a clear operational update", class: form_field_classes %>
+      </div>
+      <div>
+        <%= label_tag :prompt, "Brief", class: "label" %>
+        <%= text_area_tag :prompt, nil, rows: 8, class: form_field_classes, placeholder: "Example: Draft a committee update covering the AGM preparation timeline, volunteer roster gaps, and the next working bee date." %>
+      </div>
+      <div class="flex justify-end">
+        <%= submit_tag "Draft with AI", class: "btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</section>

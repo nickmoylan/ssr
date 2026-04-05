@@ -1,0 +1,15 @@
+<% page_title "Record meeting" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance capture",
+  title: "Record meeting",
+  description: "Capture first, structure second. Notes and audio stay safe on the device until they can sync back into the governance record.",
+  icon: :mic %>
+
+<div class="space-y-6">
+  <div class="inline-note border-blue-200 bg-blue-50 text-blue-800">
+    This flow is built for phones and patchy connectivity. If the connection drops, notes and recordings stay queued on the device until sync can finish.
+  </div>
+
+  <%= render "form", capture_session: @capture_session %>
+</div>

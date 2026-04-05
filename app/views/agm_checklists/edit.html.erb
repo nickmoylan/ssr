@@ -1,0 +1,45 @@
+<% page_title "AGM checklist" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance",
+  title: "AGM checklist",
+  description: "Keep the annual meeting executable by confirming the required reports and summaries are actually ready.",
+  actions: link_to("Back to meeting", meeting_path(@meeting), class: "btn-secondary") %>
+
+<%= render "shared/form_errors", record: @agm_checklist %>
+
+<%= form_with model: [ @meeting, @agm_checklist ], class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">AGM requirements</h2>
+      <p class="mt-1 text-sm text-slate-500">Use this checklist to confirm the required AGM material is ready and visible before the meeting proceeds.</p>
+    </div>
+    <div class="form-section-body grid gap-3">
+      <div class="selection-card items-start justify-between gap-4">
+        <span>
+          <span class="block font-medium text-slate-900">Annual report attached</span>
+          <span class="mt-1 block text-sm text-slate-500">This is driven by the linked documents on the meeting record. Attach an annual report document in the meeting pack to satisfy it.</span>
+        </span>
+        <%= status_badge(@meeting.annual_report_document_attached? ? "Attached" : "Missing", @meeting.annual_report_document_attached? ? :green : :amber) %>
+      </div>
+      <div class="selection-card items-start justify-between gap-4">
+        <span>
+          <span class="block font-medium text-slate-900">Financial statements attached</span>
+          <span class="mt-1 block text-sm text-slate-500">This is driven by linked financial report documents on the meeting record.</span>
+        </span>
+        <%= status_badge(@meeting.financial_statements_document_attached? ? "Attached" : "Missing", @meeting.financial_statements_document_attached? ? :green : :amber) %>
+      </div>
+      <label class="selection-card">
+        <%= form.check_box :conflicts_summary_generated, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+        <span>
+          <span class="block font-medium text-slate-900">Conflicts summary generated</span>
+          <span class="mt-1 block text-sm text-slate-500">Confirm the current conflict-of-interest summary is ready for members to review.</span>
+        </span>
+      </label>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", meeting_path(@meeting), class: "btn-secondary" %>
+      <%= form.submit "Save AGM checklist", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

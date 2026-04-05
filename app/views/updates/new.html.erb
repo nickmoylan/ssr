@@ -1,0 +1,10 @@
+<% page_title "Compose Update" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Communications",
+  title: "Compose update",
+  description: "Start a draft, choose the exact audience, and publish only when the message is ready.",
+  icon: :megaphone %>
+
+<%= render "ai_draft_panel" %>
+<%= render "form", update: @update %>

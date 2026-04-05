@@ -1,0 +1,16 @@
+membership_concern:
+  organization: harbour
+  title: Membership conduct concern
+  summary: Complaint about conduct during a committee preparation meeting.
+  status: open
+  opened_at: 2026-04-01 09:00:00
+  created_by: chair
+
+resolved_notice_case:
+  organization: harbour
+  title: Notice timing dispute
+  summary: Historic procedural dispute resolved with a recorded outcome.
+  status: resolved
+  opened_at: 2026-03-10 10:00:00
+  closed_at: 2026-03-20 17:00:00
+  created_by: secretary

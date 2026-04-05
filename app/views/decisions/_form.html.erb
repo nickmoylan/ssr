@@ -1,0 +1,67 @@
+<%= render "shared/form_errors", record: decision %>
+
+<% selected_approver_ids = Array(params.dig(:decision, :approver_ids) || decision.approver_ids).reject(&:blank?).map(&:to_s) %>
+
+<%= form_with model: decision, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Decision record</h2>
+      <p class="mt-1 text-sm text-slate-500">Record the decision once, link it to the right meeting if needed, and keep the formal summary in one place.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div class="md:col-span-2">
+          <%= form.label :title, class: "label" %>
+          <%= form.text_field :title, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :meeting_id, "Meeting", class: "label" %>
+          <%= form.collection_select :meeting_id, @meetings, :id, :title, { include_blank: "Standalone decision" }, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :group_id, "Group", class: "label" %>
+          <%= form.collection_select :group_id, @groups, :id, :name, { include_blank: "No group scope" }, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :proposed_on, class: "label" %>
+          <%= form.date_field :proposed_on, class: form_field_classes, required: true %>
+        </div>
+      </div>
+      <div>
+        <%= form.label :summary, class: "label" %>
+        <%= form.text_area :summary, rows: 6, class: form_field_classes, required: true %>
+      </div>
+      <label class="selection-card">
+        <%= form.check_box :requires_general_meeting, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+        <span>
+          <span class="block font-medium text-slate-900">Escalate to a general meeting</span>
+          <span class="mt-1 block text-sm text-slate-500">Flag this decision when the committee or subcommittee should not finalise it alone.</span>
+        </span>
+      </label>
+    </div>
+  </section>
+
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Approvers</h2>
+      <p class="mt-1 text-sm text-slate-500">Assign the people who need to formally approve or reject this decision.</p>
+    </div>
+    <div class="form-section-body">
+      <div class="grid gap-3 md:grid-cols-2">
+        <% @approvers.each do |approver| %>
+          <label class="selection-card">
+            <%= check_box_tag "decision[approver_ids][]", approver.id, selected_approver_ids.include?(approver.id.to_s), class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            <span>
+              <span class="block font-medium text-slate-900"><%= approver.name %></span>
+              <span class="mt-1 block text-sm text-slate-500"><%= approver.email %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", decision.persisted? ? decision_path(decision) : decisions_path, class: "btn-secondary" %>
+      <%= form.submit decision.persisted? ? "Save decision" : "Create decision", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

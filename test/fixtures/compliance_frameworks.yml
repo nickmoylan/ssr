@@ -1,0 +1,13 @@
+incorporated_societies:
+  slug: incorporated_societies_nz
+  name: Incorporated societies core
+  version: "2022"
+  jurisdiction: New Zealand
+  active: true
+
+charities_services:
+  slug: charities_services_nz
+  name: Charities services core
+  version: "2024"
+  jurisdiction: New Zealand
+  active: true

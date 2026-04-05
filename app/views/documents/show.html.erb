@@ -1,0 +1,234 @@
+<% page_title @document.title %>
+
+<% header_actions = capture do %>
+  <%= link_to "Edit document", edit_document_path(@document), class: "btn-secondary" if current_member.can_manage_members? %>
+  <%= link_to "Upload document", new_document_path, class: "btn-secondary" if current_member.can_manage_members? %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Records",
+  title: @document.title,
+  description: @document.description.presence || "Central document record with version history, linkage, and conversion activity.",
+  icon: :folder_open,
+  actions: header_actions %>
+
+<div class="space-y-6">
+  <section class="app-card p-6">
+    <div class="grid gap-4 md:grid-cols-4">
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Type</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <%= status_badge @document.document_type.name, :blue %>
+          <%= status_badge @document.document_category.name, :slate %>
+        </div>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Visibility</p>
+        <div class="mt-3">
+          <%= status_badge @document.visibility.humanize, tone_for_document_visibility(@document.visibility) %>
+        </div>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Current version</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @document.current_version ? "v#{@document.current_version.version_number}" : "Not set" %></p>
+        <p class="mt-1 text-sm text-slate-500"><%= @document.current_version&.file_format&.upcase || "No file format yet" %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Uploaded by</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @document.uploaded_by.name %></p>
+        <p class="mt-1 text-sm text-slate-500"><%= l(@document.created_at, format: :long) %></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+    <div class="space-y-6">
+      <section class="app-card">
+        <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p class="table-title">Current file</p>
+            <p class="table-subtitle">Download the latest version or convert it into another supported format.</p>
+          </div>
+          <% if @document.current_version&.file&.attached? %>
+            <%= link_to "Download current version", rails_blob_path(@document.current_version.file, disposition: :attachment), class: "btn-primary" %>
+          <% end %>
+        </div>
+        <div class="grid gap-4 border-b border-slate-200 p-5 md:grid-cols-2">
+          <div class="subtle-panel px-4 py-4">
+            <p class="detail-label">Filename</p>
+            <p class="mt-3 text-sm font-semibold text-slate-900"><%= @document.current_version&.filename || "No file attached" %></p>
+            <p class="mt-1 text-sm text-slate-500"><%= @document.current_version&.uploaded_at ? "Uploaded #{l(@document.current_version.uploaded_at, format: :long)}" : "Waiting for the first version." %></p>
+          </div>
+          <div class="subtle-panel px-4 py-4">
+            <p class="detail-label">Summary</p>
+            <% if @document.summary.present? %>
+              <p class="mt-3 text-sm leading-6 text-slate-700"><%= @document.summary %></p>
+            <% else %>
+              <p class="mt-3 text-sm text-slate-500">No summary has been saved yet.</p>
+            <% end %>
+          </div>
+        </div>
+
+        <% if @document.current_version.present? %>
+          <div class="grid gap-4 border-b border-slate-200 p-5 xl:grid-cols-2">
+            <section class="space-y-4">
+              <div>
+                <p class="text-sm font-semibold text-slate-900">Conversion actions</p>
+                <p class="mt-1 text-sm text-slate-500">Every conversion creates a new central document and keeps the original intact.</p>
+              </div>
+              <% @document.available_target_formats.each do |target_format| %>
+                <% if @document.conversion_available?(target_format) %>
+                  <%= form_with model: [ @document, @document_conversion ], class: "inline-flex" do |form| %>
+                    <%= form.hidden_field :target_format, value: target_format %>
+                    <%= form.submit "Convert to #{target_format.upcase}", class: "btn-secondary" %>
+                  <% end %>
+                <% else %>
+                  <div class="space-y-2">
+                    <button type="button" class="btn-secondary opacity-60" disabled>Convert to <%= target_format.upcase %></button>
+                    <p class="text-sm text-slate-500"><%= @document.conversion_unavailable_reason(target_format) %></p>
+                  </div>
+                <% end %>
+              <% end %>
+              <% if @document.available_target_formats.include?("docx") %>
+                <p class="text-sm text-slate-500">PDF to DOCX is best-effort. Formatting may require cleanup.</p>
+              <% end %>
+            </section>
+
+            <section class="space-y-4">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">AI assist</p>
+                  <p class="mt-1 text-sm text-slate-500">Summarise the extracted text and suggest the best document type before saving anything.</p>
+                </div>
+                <%= status_badge(settings_resolver.document_ai_status_label, settings_resolver.document_ai_ready? ? :green : :amber) %>
+              </div>
+              <%= form_with url: ai_runs_path, class: "space-y-3" do %>
+                <%= hidden_field_tag :assistant_name, "document_summarizer" %>
+                <%= hidden_field_tag :context_type, "Document" %>
+                <%= hidden_field_tag :context_id, @document.id %>
+                <%= submit_tag "Summarise document", class: "btn-primary", disabled: @document.current_version.blank? || @document.current_version.extracted_text.blank? || !settings_resolver.document_ai_ready? %>
+              <% end %>
+              <% if settings_resolver.document_ai_unavailable_reason.present? %>
+                <p class="text-sm text-slate-500"><%= settings_resolver.document_ai_unavailable_reason %></p>
+              <% elsif @document.current_version.blank? || @document.current_version.extracted_text.blank? %>
+                <p class="text-sm text-slate-500">Upload a readable PDF, DOCX, TXT, or Markdown file before running AI assist.</p>
+              <% end %>
+            </section>
+          </div>
+        <% end %>
+
+        <% if Array(@document.key_points_json).any? %>
+          <div class="p-5">
+            <p class="text-sm font-semibold text-slate-900">Key points</p>
+            <ul class="mt-3 space-y-2 text-sm text-slate-600">
+              <% Array(@document.key_points_json).each do |point| %>
+                <li class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3"><%= point %></li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+      </section>
+
+      <section class="app-card">
+        <div class="table-meta-row flex items-center justify-between gap-4">
+          <div>
+            <p class="table-title">Version history</p>
+            <p class="table-subtitle">Upload a new version without overwriting the original.</p>
+          </div>
+        </div>
+        <div class="divide-y divide-slate-200">
+          <% @versions.each do |version| %>
+            <div class="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <p class="text-sm font-semibold text-slate-900">Version <%= version.version_number %> · <%= version.file_format.upcase %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= version.notes.presence || "No upload notes recorded." %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= version.uploaded_by.name %> · <%= l(version.uploaded_at, format: :long) %></p>
+              </div>
+              <%= link_to "Download", rails_blob_path(version.file, disposition: :attachment), class: "btn-secondary" %>
+            </div>
+          <% end %>
+        </div>
+        <% if current_member.can_manage_members? %>
+          <div class="border-t border-slate-200 p-5">
+            <%= form_with model: [ @document, @document_version ], class: "grid gap-4 md:grid-cols-[minmax(0,1fr)_220px_auto]" do |form| %>
+              <div>
+                <%= form.label :file, "Upload new version", class: "label" %>
+                <%= form.file_field :file, class: "block w-full text-sm text-slate-500 file:me-4 file:rounded-lg file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-slate-800" %>
+              </div>
+              <div>
+                <%= form.label :notes, class: "label" %>
+                <%= form.text_field :notes, class: form_field_classes, placeholder: "What changed?" %>
+              </div>
+              <div class="flex items-end">
+                <%= form.submit "Add version", class: "btn-primary w-full md:w-auto" %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
+    </div>
+
+    <div class="space-y-6">
+      <section class="app-card">
+        <div class="table-meta-row">
+          <p class="table-title">Linked records</p>
+          <p class="table-subtitle">Trace where this document is being used across governance, compliance, operations, and people work.</p>
+        </div>
+        <% if @links.any? %>
+          <div class="divide-y divide-slate-200">
+            <% @links.each do |link| %>
+              <div class="flex items-start justify-between gap-4 px-5 py-4">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900"><%= document_linkable_label(link.linkable) %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= link.linkable_type.underscore.humanize %> · <%= link.relationship_label %></p>
+                </div>
+                <%= link_to "Open", document_linkable_path(link.linkable), class: "btn-secondary" %>
+              </div>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="p-6">
+            <%= render "shared/empty_state",
+              eyebrow: "Links",
+              title: "Not linked to a workflow yet",
+              description: "Attach this document to a meeting, decision, action item, compliance finding, event, or member record so it is easy to find later." %>
+          </div>
+        <% end %>
+      </section>
+
+      <section class="app-card">
+        <div class="table-meta-row">
+          <p class="table-title">Conversion history</p>
+          <p class="table-subtitle">Each conversion stays visible with honest completion or failure state.</p>
+        </div>
+        <% if @conversions.any? %>
+          <div class="divide-y divide-slate-200">
+            <% @conversions.each do |conversion| %>
+              <div class="px-5 py-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-900"><%= conversion.source_format.upcase %> to <%= conversion.target_format.upcase %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= conversion.requested_by.name %> · <%= l(conversion.created_at, format: :long) %></p>
+                    <% if conversion.error_message.present? %>
+                      <p class="mt-2 text-sm text-rose-600"><%= conversion.error_message %></p>
+                    <% elsif conversion.output_document.present? %>
+                      <p class="mt-2 text-sm text-slate-500"><%= link_to "Open converted document", conversion.output_document, class: "text-blue-700 hover:text-blue-800" %></p>
+                    <% end %>
+                  </div>
+                  <%= status_badge conversion.status.humanize, tone_for_status(conversion.status) %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="p-6">
+            <%= render "shared/empty_state",
+              eyebrow: "Conversions",
+              title: "No conversions run yet",
+              description: "Use the conversion actions above when you need a PDF or DOCX copy without overwriting the source." %>
+          </div>
+        <% end %>
+      </section>
+    </div>
+  </div>
+</div>

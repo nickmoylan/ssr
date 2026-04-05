@@ -1,0 +1,369 @@
+<% page_title @operational_event.title %>
+
+<% event_actions = capture do %>
+  <% if current_member.can_manage_roster? %>
+    <%= link_to "Edit event", edit_operational_event_path(@operational_event), class: "btn-secondary" %>
+    <%= button_to "Request availability", request_availability_operational_event_path(@operational_event), method: :post, class: "btn-secondary" %>
+    <%= button_to "Notify assignments", send_assignment_notifications_operational_event_path(@operational_event), method: :post, class: "btn-secondary" %>
+    <%= button_to "Send reminders", send_reminders_operational_event_path(@operational_event), method: :post, class: "btn-primary" %>
+  <% end %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Roster",
+  title: @operational_event.title,
+  description: "Collect availability, assign real roles, and keep the event ready before the day arrives.",
+  icon: :calendar_check,
+  actions: event_actions %>
+
+<div class="mb-6 grid gap-4 md:grid-cols-4">
+  <section class="metric-card">
+    <p class="metric-label">Required positions</p>
+    <p class="metric-value"><%= @operational_event.required_positions_count %></p>
+    <p class="mt-2 text-sm text-slate-500">Total role slots needed for this event.</p>
+  </section>
+  <section class="metric-card">
+    <p class="metric-label">Filled positions</p>
+    <p class="metric-value"><%= @operational_event.filled_positions_count %></p>
+    <p class="mt-2 text-sm text-slate-500">Assigned or accepted positions currently covering the event.</p>
+  </section>
+  <section class="metric-card">
+    <p class="metric-label">Missing responses</p>
+    <p class="metric-value"><%= @operational_event.pending_response_count %></p>
+    <p class="mt-2 text-sm text-slate-500">Relevant members still to record availability.</p>
+  </section>
+  <section class="metric-card">
+    <p class="metric-label">Roster gaps</p>
+    <p class="metric-value"><%= @operational_event.gap_count %></p>
+    <p class="mt-2 text-sm text-slate-500">Required role slots still unfilled.</p>
+  </section>
+</div>
+
+<div class="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+  <div class="space-y-6">
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Event summary</h2>
+        <p class="mt-1 text-sm text-slate-500">The scope and timing that every availability response and assignment depends on.</p>
+      </div>
+      <div class="form-section-body">
+        <dl class="detail-list">
+          <div class="detail-row">
+            <dt class="detail-label">Event type</dt>
+            <dd class="detail-value"><%= @operational_event.event_type.humanize %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Window</dt>
+            <dd class="detail-value"><%= l(@operational_event.starts_at, format: :long) %> to <%= l(@operational_event.ends_at, format: :long) %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Relevant members</dt>
+            <dd class="detail-value"><%= @operational_event.group&.name || "All active members" %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Status</dt>
+            <dd class="detail-value"><%= @operational_event.status.humanize %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Notes</dt>
+            <dd class="detail-value"><%= @operational_event.notes.presence || "No extra event notes yet." %></dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <%= render "shared/documents_panel",
+      linkable: @operational_event,
+      can_manage: current_member.can_manage_members?,
+      default_relationship: "briefing" %>
+
+    <% if @availability_response.present? %>
+      <section class="section-card">
+        <div class="form-section-header">
+          <h2 class="text-base font-semibold text-slate-900">Your availability</h2>
+          <p class="mt-1 text-sm text-slate-500">Keep this current so the roster can be built from real responses instead of manual chasing.</p>
+        </div>
+        <%= form_with model: @availability_response, url: operational_event_availability_response_path(@operational_event), method: @availability_response.persisted? ? :patch : :post, class: "form-section-body space-y-5" do |form| %>
+          <div class="grid gap-5 md:grid-cols-2">
+            <div>
+              <%= form.label :status, class: "label" %>
+              <%= form.select :status, AvailabilityResponse::STATUSES.map { |status| [ status.humanize, status ] }, {}, class: form_field_classes %>
+            </div>
+            <div>
+              <%= form.label :notes, class: "label" %>
+              <%= form.text_field :notes, class: form_field_classes, placeholder: "Anything the roster organiser should know" %>
+            </div>
+          </div>
+          <div class="form-section-footer !px-0 !pb-0 !pt-0 !border-t-0 !bg-white">
+            <%= form.submit "Save availability", class: "btn-primary" %>
+          </div>
+        <% end %>
+      </section>
+    <% end %>
+
+    <section class="app-card">
+      <div class="table-meta-row flex items-center justify-between gap-4">
+        <div>
+          <p class="table-title">Role requirements</p>
+          <p class="table-subtitle">Define the roles and headcount needed before you start assigning people.</p>
+        </div>
+        <%= status_badge("#{pluralize(@operational_event.gap_count, 'gap')}", @operational_event.gap_count.positive? ? :amber : :green) %>
+      </div>
+      <% if @gap_rows.any? %>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200">
+            <thead class="bg-slate-50">
+              <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                <th class="px-6 py-4">Role</th>
+                <th class="px-6 py-4">Required</th>
+                <th class="px-6 py-4">Filled</th>
+                <th class="px-6 py-4">Missing</th>
+                <% if current_member.can_manage_roster? %>
+                  <th class="px-6 py-4">Update</th>
+                <% end %>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <% @gap_rows.each do |row| %>
+                <% requirement = row[:requirement] %>
+                <tr>
+                  <td class="px-6 py-4">
+                    <p class="font-medium text-slate-900"><%= requirement.operational_role_definition.name %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= requirement.operational_role_definition.description.presence || "No extra role guidance yet." %></p>
+                  </td>
+                  <td class="px-6 py-4 text-sm text-slate-600"><%= requirement.required_count %></td>
+                  <td class="px-6 py-4 text-sm text-slate-600"><%= row[:filled_count] %></td>
+                  <td class="px-6 py-4"><%= status_badge(row[:missing_count].to_s, row[:missing_count].positive? ? :amber : :green) %></td>
+                  <% if current_member.can_manage_roster? %>
+                    <td class="px-6 py-4">
+                      <%= form_with model: [ @operational_event, requirement ], class: "flex items-center gap-2" do |form| %>
+                        <%= form.number_field :required_count, class: "w-24 #{form_field_classes}", min: 1 %>
+                        <%= form.submit "Save", class: "btn-secondary" %>
+                      <% end %>
+                    </td>
+                  <% end %>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Requirements",
+            title: "No roles required yet",
+            description: "Add the first operational role requirement so the roster can measure what is still missing." %>
+        </div>
+      <% end %>
+      <% if current_member.can_manage_roster? %>
+        <div class="border-t border-slate-200 px-6 py-5">
+          <%= render "shared/form_errors", record: @operational_requirement %>
+          <%= form_with model: [ @operational_event, @operational_requirement ], class: "grid gap-4 md:grid-cols-[minmax(0,1fr)_160px_auto]" do |form| %>
+            <div>
+              <%= form.label :operational_role_definition_id, "Add role", class: "label" %>
+              <%= form.select :operational_role_definition_id, options_for_select(@available_requirement_role_definitions.map { |role_definition| [ role_definition.name, role_definition.id ] }), {}, class: form_field_classes %>
+            </div>
+            <div>
+              <%= form.label :required_count, class: "label" %>
+              <%= form.number_field :required_count, class: form_field_classes, min: 1 %>
+            </div>
+            <div class="flex items-end">
+              <%= form.submit "Add requirement", class: "btn-primary w-full md:w-auto" %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Availability responses</p>
+        <p class="table-subtitle">See who is available, who is holding back, and who still needs a reminder.</p>
+      </div>
+      <div class="grid gap-3 border-b border-slate-200 px-5 py-4 sm:grid-cols-4">
+        <% AvailabilityResponse::STATUSES.each do |status| %>
+          <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3">
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400"><%= status.humanize %></p>
+            <p class="mt-2 text-lg font-semibold text-slate-900"><%= @availability_counts.fetch(status) %></p>
+          </div>
+        <% end %>
+      </div>
+      <% if current_member.can_manage_roster? %>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200">
+            <thead class="bg-slate-50">
+              <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                <th class="px-6 py-4">Member</th>
+                <th class="px-6 py-4">Status</th>
+                <th class="px-6 py-4">Notes</th>
+                <th class="px-6 py-4">Responded</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <% @availability_responses.each do |response| %>
+                <tr>
+                  <td class="px-6 py-4 font-medium text-slate-900"><%= response.member.name %></td>
+                  <td class="px-6 py-4"><%= status_badge(response.status.humanize, tone_for_status(response.status)) %></td>
+                  <td class="px-6 py-4 text-sm text-slate-600"><%= response.notes.presence || "No note" %></td>
+                  <td class="px-6 py-4 text-sm text-slate-600"><%= response.responded_at ? l(response.responded_at, format: :long) : "Not responded" %></td>
+                </tr>
+              <% end %>
+              <% @operational_event.missing_response_members.each do |member| %>
+                <tr class="bg-amber-50/60">
+                  <td class="px-6 py-4 font-medium text-slate-900"><%= member.name %></td>
+                  <td class="px-6 py-4"><%= status_badge("No response", :amber) %></td>
+                  <td class="px-6 py-4 text-sm text-slate-600">Still waiting</td>
+                  <td class="px-6 py-4 text-sm text-slate-600">Not responded</td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </section>
+  </div>
+
+  <div class="space-y-6">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Your assignments</p>
+        <p class="table-subtitle">Any roles you need to confirm for this event.</p>
+      </div>
+      <% if @member_assignments.any? %>
+        <div class="divide-y divide-slate-200">
+          <% @member_assignments.each do |assignment| %>
+            <div class="px-6 py-5">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900"><%= assignment.operational_role_definition.name %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= assignment.note.presence || "No extra assignment note." %></p>
+                </div>
+                <%= status_badge(assignment.status.humanize, tone_for_status(assignment.status)) %>
+              </div>
+              <% if assignment.status.in?(%w[proposed assigned]) %>
+                <div class="mt-4 flex gap-2">
+                  <%= button_to "Accept", accept_operational_event_roster_assignment_path(@operational_event, assignment), method: :patch, class: "btn-primary" %>
+                  <%= button_to "Decline", decline_operational_event_roster_assignment_path(@operational_event, assignment), method: :patch, class: "btn-secondary" %>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Assignments",
+            title: "No roles assigned to you yet",
+            description: "When an event role is assigned to you it will appear here for confirmation." %>
+        </div>
+      <% end %>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Roster assignments</p>
+        <p class="table-subtitle">Track who is assigned, who has confirmed, and where the roster is still exposed.</p>
+      </div>
+      <% if @roster_assignments.any? %>
+        <div class="divide-y divide-slate-200">
+          <% @roster_assignments.each do |assignment| %>
+            <div class="px-6 py-5">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900"><%= assignment.operational_role_definition.name %> · <%= assignment.member.name %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= assignment.note.presence || "No assignment note." %></p>
+                </div>
+                <%= status_badge(assignment.status.humanize, tone_for_status(assignment.status)) %>
+              </div>
+              <% if current_member.can_manage_roster? %>
+                <%= form_with model: [ @operational_event, assignment ], class: "mt-4 grid gap-3 md:grid-cols-[180px_minmax(0,1fr)_auto]" do |form| %>
+                  <div>
+                    <%= form.label :status, class: "label" %>
+                    <%= form.select :status, RosterAssignment::STATUSES.map { |status| [ status.humanize, status ] }, {}, class: form_field_classes %>
+                  </div>
+                  <div>
+                    <%= form.label :note, class: "label" %>
+                    <%= form.text_field :note, class: form_field_classes, placeholder: "Optional note for this role" %>
+                  </div>
+                  <div class="flex items-end">
+                    <%= form.submit "Save", class: "btn-secondary w-full md:w-auto" %>
+                  </div>
+                <% end %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Roster",
+            title: "No assignments yet",
+            description: "Assignments will appear here once members have responded and the event roles start being filled." %>
+        </div>
+      <% end %>
+      <% if current_member.can_manage_roster? %>
+        <div class="border-t border-slate-200 px-6 py-5">
+          <%= form_with model: [ @operational_event, @roster_assignment ], class: "grid gap-4 md:grid-cols-2" do |form| %>
+            <div>
+              <%= form.label :operational_role_definition_id, "Role", class: "label" %>
+              <%= form.select :operational_role_definition_id, options_for_select(@required_role_definitions.map { |role_definition| [ role_definition.name, role_definition.id ] }), {}, class: form_field_classes %>
+            </div>
+            <div>
+              <%= form.label :member_id, "Member", class: "label" %>
+              <%= form.select :member_id, options_for_select(@available_members.map { |member| [ member.name, member.id ] }), { include_blank: "Choose a member who has responded" }, class: form_field_classes %>
+            </div>
+            <div>
+              <%= form.label :status, class: "label" %>
+              <%= form.select :status, RosterAssignment::STATUSES.map { |status| [ status.humanize, status ] }, { selected: @roster_assignment.status }, class: form_field_classes %>
+            </div>
+            <div>
+              <%= form.label :note, class: "label" %>
+              <%= form.text_field :note, class: form_field_classes, placeholder: "Optional assignment note" %>
+            </div>
+            <div class="md:col-span-2 flex justify-end">
+              <%= form.submit "Add assignment", class: "btn-primary" %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Gap and risk check</p>
+        <p class="table-subtitle">Focus on the places where the event still needs coverage or confirmation.</p>
+      </div>
+      <div class="p-4 space-y-3">
+        <% if @operational_event.gap_count.positive? %>
+          <% @gap_rows.select { |row| row[:missing_count].positive? }.each do |row| %>
+            <div class="subtle-panel px-4 py-4">
+              <p class="text-sm font-medium text-slate-900"><%= row[:requirement].operational_role_definition.name %> is short by <%= pluralize(row[:missing_count], "person") %>.</p>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="subtle-panel px-4 py-4">
+            <p class="text-sm font-medium text-slate-900">All required role slots are currently covered.</p>
+          </div>
+        <% end %>
+
+        <% if @operational_event.assignments_awaiting_confirmation.any? %>
+          <div class="subtle-panel px-4 py-4">
+            <p class="text-sm font-medium text-slate-900"><%= pluralize(@operational_event.assignments_awaiting_confirmation.count, "assignment") %> still waiting on confirmation.</p>
+          </div>
+        <% end %>
+
+        <% if @operational_event.declined_assignments.any? %>
+          <div class="subtle-panel px-4 py-4">
+            <p class="text-sm font-medium text-slate-900"><%= pluralize(@operational_event.declined_assignments.count, "assignment") %> has been declined and needs replacement.</p>
+          </div>
+        <% end %>
+
+        <% if @operational_event.pending_response_count.positive? %>
+          <div class="subtle-panel px-4 py-4">
+            <p class="text-sm font-medium text-slate-900"><%= pluralize(@operational_event.pending_response_count, "member") %> still needs to reply with availability.</p>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  </div>
+</div>

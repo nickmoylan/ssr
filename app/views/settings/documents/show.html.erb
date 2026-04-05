@@ -1,0 +1,170 @@
+<%= settings_shell(
+  active_tab: :documents,
+  title: "Documents",
+  description: "Control the shared document register, its classifications, and the defaults used across uploads and linked records.",
+  icon: :folder_open
+) do %>
+  <div class="grid gap-4 md:grid-cols-3">
+    <section class="metric-card-soft">
+      <p class="metric-label">Active types</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @document_types.count(&:active?) %></p>
+      <p class="mt-2 text-sm text-slate-500">Available immediately in the upload form and AI review flow.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Categories</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @document_categories.count(&:active?) %></p>
+      <p class="mt-2 text-sm text-slate-500">Used to keep the central record useful without resorting to folders.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Default visibility</p>
+      <p class="mt-3 text-base font-semibold text-slate-900"><%= @document_setting.default_visibility.humanize %></p>
+      <p class="mt-2 text-sm text-slate-500">Applied as the starting point for new uploads across the product.</p>
+    </section>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-2">
+    <section class="app-card p-5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p class="table-title">Conversion readiness</p>
+          <p class="mt-1 text-sm text-slate-500">Real document conversion only appears as ready when the server has the required tools installed.</p>
+        </div>
+        <%= status_badge(DocumentConversion.environment_ready_for?(source_format: "docx", target_format: "pdf") && DocumentConversion.environment_ready_for?(source_format: "pdf", target_format: "docx") ? "Ready" : "Needs setup", DocumentConversion.environment_ready_for?(source_format: "docx", target_format: "pdf") && DocumentConversion.environment_ready_for?(source_format: "pdf", target_format: "docx") ? :green : :amber) %>
+      </div>
+      <div class="mt-4 space-y-3 text-sm text-slate-600">
+        <p>DOCX to PDF: <%= DocumentConversion.environment_ready_for?(source_format: "docx", target_format: "pdf") ? "ready" : DocumentConversion.environment_reason_for(source_format: "docx", target_format: "pdf") %></p>
+        <p>PDF to DOCX: <%= DocumentConversion.environment_ready_for?(source_format: "pdf", target_format: "docx") ? "ready" : DocumentConversion.environment_reason_for(source_format: "pdf", target_format: "docx") %></p>
+      </div>
+    </section>
+
+    <section class="app-card p-5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p class="table-title">Document AI readiness</p>
+          <p class="mt-1 text-sm text-slate-500">Summaries stay review-only and only run when both the setting and the provider configuration are truly ready.</p>
+        </div>
+        <%= status_badge(settings_resolver.document_ai_status_label, settings_resolver.document_ai_ready? ? :green : :amber) %>
+      </div>
+      <p class="mt-4 text-sm text-slate-600"><%= settings_resolver.document_ai_unavailable_reason || "Document summaries can run from the document detail page and will always require review before save." %></p>
+    </section>
+  </div>
+
+  <%= render "shared/form_errors", record: @document_setting %>
+  <%= form_with model: @document_setting, url: settings_documents_path, method: :patch do |form| %>
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Document defaults</h2>
+        <p class="mt-1 text-sm text-slate-500">Set the baseline visibility used when someone uploads a new central document.</p>
+      </div>
+      <div class="form-section-body">
+        <div class="max-w-sm">
+          <%= form.label :default_visibility, class: "label" %>
+          <%= form.select :default_visibility, options_for_select(document_visibility_options, @document_setting.default_visibility), {}, class: form_field_classes %>
+          <p class="hint">People can still choose a different visibility level on a specific document when needed.</p>
+        </div>
+      </div>
+      <div class="form-section-footer">
+        <%= form.submit "Save document defaults", class: "btn-primary" %>
+      </div>
+    </section>
+  <% end %>
+
+  <div class="grid gap-6 xl:grid-cols-2">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Document types</p>
+        <p class="table-subtitle">The classifications used by uploads, search filters, and AI-assisted type suggestions.</p>
+      </div>
+      <% if @document_types.any? %>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200">
+            <thead class="bg-slate-50">
+              <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                <th class="px-6 py-4">Type</th>
+                <th class="px-6 py-4">Status</th>
+                <th class="px-6 py-4">Documents</th>
+                <th class="px-6 py-4"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <% @document_types.each do |document_type| %>
+                <tr class="hover:bg-slate-50">
+                  <td class="px-6 py-4">
+                    <p class="font-medium text-slate-900"><%= document_type.name %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= document_type.code %> · <%= document_type.description.presence || "No extra description yet." %></p>
+                  </td>
+                  <td class="px-6 py-4">
+                    <div class="flex flex-wrap gap-2">
+                      <%= status_badge(document_type.active? ? "Active" : "Archived", document_type.active? ? :green : :red) %>
+                      <% if document_type.system_default? %>
+                        <%= status_badge("Default", :blue) %>
+                      <% end %>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4 text-sm text-slate-600"><%= document_type.documents.count %></td>
+                  <td class="px-6 py-4 text-right">
+                    <%= link_to "Edit", edit_settings_document_type_path(document_type), class: "btn-secondary" %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Document types",
+            title: "No document types yet",
+            description: "Add the first type so uploads and search filters use real organisation settings." %>
+        </div>
+      <% end %>
+      <%= render "settings/documents/document_type_form", document_type: @document_type %>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Document categories</p>
+        <p class="table-subtitle">Broad categories that keep the central register easy to scan without using folders.</p>
+      </div>
+      <% if @document_categories.any? %>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200">
+            <thead class="bg-slate-50">
+              <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                <th class="px-6 py-4">Category</th>
+                <th class="px-6 py-4">Status</th>
+                <th class="px-6 py-4">Documents</th>
+                <th class="px-6 py-4"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <% @document_categories.each do |document_category| %>
+                <tr class="hover:bg-slate-50">
+                  <td class="px-6 py-4">
+                    <p class="font-medium text-slate-900"><%= document_category.name %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= document_category.code %> · <%= document_category.description.presence || "No extra description yet." %></p>
+                  </td>
+                  <td class="px-6 py-4">
+                    <%= status_badge(document_category.active? ? "Active" : "Archived", document_category.active? ? :green : :red) %>
+                  </td>
+                  <td class="px-6 py-4 text-sm text-slate-600"><%= document_category.documents.count %></td>
+                  <td class="px-6 py-4 text-right">
+                    <%= link_to "Edit", edit_settings_document_category_path(document_category), class: "btn-secondary" %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Document categories",
+            title: "No document categories yet",
+            description: "Add categories that match how the organisation actually retrieves shared records." %>
+        </div>
+      <% end %>
+      <%= render "settings/documents/document_category_form", document_category: @document_category %>
+    </section>
+  </div>
+<% end %>

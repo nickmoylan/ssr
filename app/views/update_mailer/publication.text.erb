@@ -1,0 +1,7 @@
+Kia ora <%= @member.first_name.presence || @member.name %>,
+
+<%= @update.body %>
+
+<%= @update.organization.settings_resolver.publication_label %> from <%= @update.organization.settings_resolver.organization_display_name %>.
+Reply-to: <%= @update.organization.settings_resolver.reply_to_email || "Not set" %>.
+Audience: <%= @update.audience_label %>.

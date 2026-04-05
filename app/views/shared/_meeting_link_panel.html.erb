@@ -1,0 +1,133 @@
+<section class="meeting-link-card">
+  <div class="table-meta-row flex items-center justify-between gap-4">
+    <div class="flex items-start gap-3">
+      <span class="page-icon-chip size-10">
+        <%= ui_icon(:video, classes: "size-5") %>
+      </span>
+      <div>
+        <p class="table-title">Provider meeting</p>
+        <p class="table-subtitle">Attach a real Zoom or Teams link so committee members can join quickly from desktop or phone.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= status_badge(meeting_provider_label(meeting_link.provider), :blue) %>
+      <%= status_badge(provider_status.to_s.humanize, tone_for_provider_status(provider_status)) %>
+      <% if meeting_link.persisted? %>
+        <%= status_badge(meeting_link.status.humanize, tone_for_status(meeting_link.status)) %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if meeting_link.persisted? %>
+    <div class="border-b border-slate-200 px-6 py-5">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div class="min-w-0">
+          <p class="text-base font-semibold text-slate-900"><%= meeting_link.title %></p>
+          <p class="mt-1 text-sm text-slate-500">
+            <% if meeting_link.starts_at.present? && meeting_link.ends_at.present? %>
+              <%= l(meeting_link.starts_at, format: :long) %> to <%= l(meeting_link.ends_at, format: :long) %>
+            <% elsif meeting_link.starts_at.present? %>
+              Starts <%= l(meeting_link.starts_at, format: :long) %>
+            <% else %>
+              Join details are ready whenever this record needs an online meeting.
+            <% end %>
+          </p>
+          <p class="mt-3 text-sm text-slate-600 break-all"><%= meeting_link.join_url %></p>
+        </div>
+        <div class="meeting-link-actions">
+          <% if meeting_link_provider_button_enabled?(meeting_link.provider) %>
+            <%= link_to meeting_link.launch_label, meeting_link.join_url, target: "_blank", rel: "noopener", class: "btn-primary" %>
+          <% end %>
+          <%= link_to "Join meeting", meeting_link.join_url, target: "_blank", rel: "noopener", class: "btn-secondary" %>
+          <button
+            type="button"
+            class="btn-secondary"
+            data-controller="clipboard"
+            data-action="click->clipboard#copy"
+            data-clipboard-text-value="<%= meeting_link.join_url %>"
+            data-clipboard-default-label-value="Copy join link"
+            data-clipboard-copied-label-value="Link copied"
+          >
+            Copy join link
+          </button>
+          <% if can_manage && meeting_link.host_url.present? %>
+            <%= link_to "Host controls", meeting_link.host_url, target: "_blank", rel: "noopener", class: "btn-secondary" %>
+          <% end %>
+        </div>
+      </div>
+
+      <% unless meeting_link_provider_button_enabled?(meeting_link.provider) %>
+        <div class="mt-4 inline-note">
+          <p class="font-medium text-slate-900">Provider launch button is turned off in Settings.</p>
+          <p class="mt-1 text-slate-500">The join link still works and remains available above.</p>
+        </div>
+      <% end %>
+
+      <% if provider_status != "connected" %>
+        <div class="mt-4 inline-note">
+          <p class="font-medium text-slate-900"><%= meeting_provider_label(meeting_link.provider) %> is not connected in Settings.</p>
+          <p class="mt-1 text-slate-500">That does not block the saved join link. People can still open or copy this meeting URL from here right now.</p>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="border-b border-slate-200 px-6 py-5">
+      <%= render "shared/empty_state",
+        eyebrow: "Provider link",
+        title: "No online meeting linked yet",
+        description: "Add a Zoom or Microsoft Teams URL here so people can launch the meeting without digging through messages." %>
+      <div class="mt-4 inline-note">
+        <p class="font-medium text-slate-900">Current provider state: <%= provider_status.to_s.humanize.downcase %>.</p>
+        <p class="mt-1 text-slate-500">This does not block manual meeting links. It only reflects whether a provider account is genuinely configured and connected in Settings.</p>
+      </div>
+    </div>
+  <% end %>
+
+  <% if can_manage %>
+    <div class="px-6 py-5">
+      <%= form_with model: meeting_link, url: meeting_link_path_for(linkable), method: meeting_link.persisted? ? :patch : :post, class: "grid gap-5 md:grid-cols-2" do |form| %>
+        <div>
+          <%= form.label :provider, class: "label" %>
+          <%= form.select :provider, MeetingLink::PROVIDERS.map { |provider| [ meeting_provider_label(provider), provider ] }, {}, class: form_field_classes %>
+          <p class="hint">Choose the real provider already hosting this meeting link.</p>
+        </div>
+        <div>
+          <%= form.label :status, class: "label" %>
+          <%= form.select :status, MeetingLink::STATUSES.map { |status| [ status.humanize, status ] }, {}, class: form_field_classes %>
+          <p class="hint">Keep the link visible but mark it clearly if the online meeting is no longer active.</p>
+        </div>
+        <div class="md:col-span-2">
+          <%= form.label :title, class: "label" %>
+          <%= form.text_field :title, class: form_field_classes, placeholder: "Committee call, roster briefing, or provider meeting title" %>
+        </div>
+        <div class="md:col-span-2">
+          <%= form.label :join_url, "Join URL", class: "label" %>
+          <%= form.url_field :join_url, class: form_field_classes, placeholder: "https://..." %>
+        </div>
+        <div class="md:col-span-2">
+          <%= form.label :host_url, "Host URL", class: "label" %>
+          <%= form.url_field :host_url, class: form_field_classes, placeholder: "Optional host or organiser link" %>
+        </div>
+        <div>
+          <%= form.label :external_meeting_id, class: "label" %>
+          <%= form.text_field :external_meeting_id, class: form_field_classes, placeholder: "Optional provider meeting ID" %>
+        </div>
+        <div></div>
+        <div>
+          <%= form.label :starts_at, class: "label" %>
+          <%= form.datetime_local_field :starts_at, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :ends_at, class: "label" %>
+          <%= form.datetime_local_field :ends_at, class: form_field_classes %>
+        </div>
+        <div class="md:col-span-2 flex flex-wrap justify-end gap-3">
+          <% if meeting_link.persisted? %>
+            <%= link_to "Remove link", meeting_link_path_for(linkable), data: { turbo_method: :delete, turbo_confirm: "Remove this provider link?" }, class: "btn-secondary" %>
+          <% end %>
+          <%= form.submit(meeting_link.persisted? ? "Update provider link" : "Save provider link", class: "btn-primary") %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</section>

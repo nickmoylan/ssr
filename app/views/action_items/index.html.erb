@@ -1,0 +1,117 @@
+<% page_title "Action items" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Actions",
+  title: "Register",
+  description: "Track the work that flows out of decisions and meetings, with clear ownership and due dates.",
+  icon: :clipboard,
+  actions: link_to("Add action item", new_action_item_path, class: "btn-primary") %>
+
+<% if @action_items.any? %>
+  <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section class="metric-card">
+      <div class="flex items-center justify-between gap-3">
+        <p class="metric-label">Overdue</p>
+        <%= ui_icon(:alert, classes: "size-4 text-rose-500") %>
+      </div>
+      <p class="metric-value"><%= @action_items.count(&:overdue?) %></p>
+      <p class="mt-2 text-sm text-slate-500">Work that has moved beyond its due date.</p>
+    </section>
+    <section class="metric-card">
+      <div class="flex items-center justify-between gap-3">
+        <p class="metric-label">In progress</p>
+        <%= ui_icon(:clock, classes: "size-4 text-amber-500") %>
+      </div>
+      <p class="metric-value"><%= @action_items.count { |action_item| action_item.status == "in_progress" } %></p>
+      <p class="mt-2 text-sm text-slate-500">Active follow-up currently being worked through.</p>
+    </section>
+    <section class="metric-card">
+      <div class="flex items-center justify-between gap-3">
+        <p class="metric-label">Done</p>
+        <%= ui_icon(:check, classes: "size-4 text-emerald-500") %>
+      </div>
+      <p class="metric-value"><%= @action_items.count(&:done?) %></p>
+      <p class="mt-2 text-sm text-slate-500">Completed and retained in the register.</p>
+    </section>
+    <section class="metric-card">
+      <div class="flex items-center justify-between gap-3">
+        <p class="metric-label">Owned</p>
+        <%= ui_icon(:user_check, classes: "size-4 text-blue-500") %>
+      </div>
+      <p class="metric-value"><%= @action_items.count { |action_item| action_item.owner.present? } %></p>
+      <p class="mt-2 text-sm text-slate-500">Actions already assigned to a named owner.</p>
+    </section>
+  </div>
+
+  <div class="table-shell">
+    <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p class="table-title">Action register</p>
+        <p class="table-subtitle"><%= pluralize(@action_items.count, "action item") %> with real owners and due dates.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <span class="toolbar-chip">Owner assigned</span>
+        <span class="toolbar-chip">Due date tracked</span>
+      </div>
+    </div>
+    <div class="border-t border-slate-200 px-5 py-4">
+      <%= form_with url: action_items_path, method: :get, class: "grid gap-4 md:grid-cols-4 xl:grid-cols-[minmax(0,1fr)_160px_160px_160px_auto]" do %>
+        <div>
+          <%= label_tag :group_id, "Group", class: "label" %>
+          <%= select_tag :group_id, options_from_collection_for_select(@groups, :id, :name, params[:group_id]), include_blank: "All groups", class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :status, "Status", class: "label" %>
+          <%= select_tag :status, options_for_select(ActionItem::STATUSES.map { |status| [ status.humanize, status ] }, params[:status]), include_blank: "All statuses", class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :from, "Due from", class: "label" %>
+          <%= date_field_tag :from, params[:from], class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :to, "Due to", class: "label" %>
+          <%= date_field_tag :to, params[:to], class: form_field_classes %>
+        </div>
+        <div class="flex items-end gap-2">
+          <%= submit_tag "Filter", class: "btn-secondary" %>
+          <%= link_to "Reset", action_items_path, class: "btn-secondary" %>
+        </div>
+      <% end %>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <th class="px-6 py-4">Action</th>
+            <th class="px-6 py-4">Owner</th>
+            <th class="px-6 py-4">Group</th>
+            <th class="px-6 py-4">Context</th>
+            <th class="px-6 py-4">Due</th>
+            <th class="px-6 py-4">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% @action_items.each do |action_item| %>
+            <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= action_item_path(action_item) %>" class="cursor-pointer transition hover:bg-slate-50">
+              <td class="px-6 py-4">
+                <p class="font-medium text-slate-900"><%= action_item.title %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= truncate(action_item.details, length: 80).presence || "No additional detail recorded." %></p>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= action_item.owner.name %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= action_item.group&.name || "Organisation-wide" %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= action_item.decision&.title || action_item.meeting&.title || "Standalone" %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= action_item.due_on.to_fs(:long) %></td>
+              <td class="px-6 py-4"><%= status_badge action_item.status_badge, action_item.overdue? ? :red : tone_for_status(action_item.status) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% else %>
+  <%= render "shared/empty_state",
+    eyebrow: "Actions",
+    title: "Create the first follow-up item",
+    description: "Action tracking stays useful when the work is captured as soon as a decision is made.",
+    action: link_to("Add action item", new_action_item_path, class: "btn-primary") %>
+<% end %>

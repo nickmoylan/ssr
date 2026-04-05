@@ -1,0 +1,46 @@
+<%= render "shared/form_errors", record: communication_template %>
+
+<%= form_with model: [ :settings, communication_template ], class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900"><%= communication_template.persisted? ? "Edit template" : "Add template" %></h2>
+      <p class="mt-1 text-sm text-slate-500">Template changes affect future drafts immediately, so keep the subject and body ready for real use.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :name, class: "label" %>
+          <%= form.text_field :name, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :kind, class: "label" %>
+          <%= form.select :kind, CommunicationTemplate::KINDS.map { |kind| [ kind.humanize, kind ] }, {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :slug, class: "label" %>
+          <%= form.text_field :slug, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :sort_order, class: "label" %>
+          <%= form.number_field :sort_order, class: form_field_classes %>
+        </div>
+      </div>
+      <div>
+        <%= form.label :subject, class: "label" %>
+        <%= form.text_field :subject, class: form_field_classes, required: true %>
+      </div>
+      <div>
+        <%= form.label :body, class: "label" %>
+        <%= form.text_area :body, rows: 12, class: form_field_classes, required: true %>
+      </div>
+      <label class="inline-flex items-center gap-3 text-sm text-slate-700">
+        <%= form.check_box :active, class: "size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+        Active and available in the update composer
+      </label>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", settings_communications_path, class: "btn-secondary" %>
+      <%= form.submit communication_template.persisted? ? "Save template" : "Create template", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

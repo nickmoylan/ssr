@@ -1,0 +1,15 @@
+<div class="space-y-6 text-sm leading-7 text-slate-700">
+  <div>
+    <p class="text-sm font-medium text-slate-900">Kia ora <%= @member.first_name.presence || @member.name %>,</p>
+  </div>
+
+  <div class="space-y-4">
+    <p>This is a live test email from the settings area for <%= @organization_display_name %>.</p>
+    <p><%= @message %></p>
+  </div>
+
+  <div class="border-t border-slate-200 pt-4 text-sm text-slate-500">
+    <p>Sender: <%= @from_address %>.</p>
+    <p>Reply-to: <%= @reply_to_email %>.</p>
+  </div>
+</div>

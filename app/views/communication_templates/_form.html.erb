@@ -1,0 +1,34 @@
+<%= render "shared/form_errors", record: communication_template %>
+
+<%= form_with model: communication_template, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Template details</h2>
+      <p class="mt-1 text-sm text-slate-500">Keep reusable notices consistent without turning communications into a generic CMS.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :name, class: "label" %>
+          <%= form.text_field :name, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :slug, class: "label" %>
+          <%= form.text_field :slug, class: form_field_classes, required: true %>
+        </div>
+      </div>
+      <div>
+        <%= form.label :subject, class: "label" %>
+        <%= form.text_field :subject, class: form_field_classes, required: true %>
+      </div>
+      <div>
+        <%= form.label :body, class: "label" %>
+        <%= form.text_area :body, rows: 12, class: form_field_classes, required: true %>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", communication_templates_path, class: "btn-secondary" %>
+      <%= form.submit communication_template.persisted? ? "Save template" : "Create template", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

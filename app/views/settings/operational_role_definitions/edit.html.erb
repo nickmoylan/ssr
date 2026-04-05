@@ -1,0 +1,8 @@
+<%= settings_shell(
+  active_tab: :operational_roles,
+  title: "Edit roster role",
+  description: "Changes here flow straight through to event requirements, roster assignments, and notification copy.",
+  icon: :calendar_check
+) do %>
+  <%= render "form", operational_role_definition: @operational_role_definition %>
+<% end %>

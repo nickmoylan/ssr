@@ -1,0 +1,69 @@
+<% page_title "Information requests" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance",
+  title: "Information requests",
+  description: "Track member information requests and keep the response record in one place.",
+  icon: :mail,
+  actions: link_to("New request", new_information_request_path, class: "btn-primary") %>
+
+<% if @information_requests.any? %>
+  <div class="table-shell">
+    <div class="table-meta-row">
+      <div>
+        <p class="table-title">Request register</p>
+        <p class="table-subtitle"><%= pluralize(@information_requests.count, "request") %> visible from the current member’s governance view.</p>
+      </div>
+    </div>
+    <div class="border-t border-slate-200 px-5 py-4">
+      <%= form_with url: information_requests_path, method: :get, class: "grid gap-4 md:grid-cols-4 xl:grid-cols-[180px_160px_160px_auto]" do %>
+        <div>
+          <%= label_tag :status, "Status", class: "label" %>
+          <%= select_tag :status, options_for_select(InformationRequest::STATUSES.map { |status| [ status.humanize, status ] }, params[:status]), include_blank: "All statuses", class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :from, "From", class: "label" %>
+          <%= date_field_tag :from, params[:from], class: form_field_classes %>
+        </div>
+        <div>
+          <%= label_tag :to, "To", class: "label" %>
+          <%= date_field_tag :to, params[:to], class: form_field_classes %>
+        </div>
+        <div class="flex items-end gap-2">
+          <%= submit_tag "Filter", class: "btn-secondary" %>
+          <%= link_to "Reset", information_requests_path, class: "btn-secondary" %>
+        </div>
+      <% end %>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200">
+        <thead class="bg-slate-50">
+          <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <th class="px-6 py-4">Request</th>
+            <th class="px-6 py-4">Member</th>
+            <th class="px-6 py-4">Created</th>
+            <th class="px-6 py-4">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% @information_requests.each do |information_request| %>
+            <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= information_request_path(information_request) %>" class="cursor-pointer transition hover:bg-slate-50">
+              <td class="px-6 py-4">
+                <p class="font-medium text-slate-900"><%= truncate(information_request.request_text, length: 90) %></p>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= information_request.member.name %></td>
+              <td class="px-6 py-4 text-sm text-slate-600"><%= information_request.created_at.to_date.to_fs(:long) %></td>
+              <td class="px-6 py-4"><%= status_badge information_request.status.humanize, tone_for_status(information_request.status) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% else %>
+  <%= render "shared/empty_state",
+    eyebrow: "Information requests",
+    title: "No information requests yet",
+    description: "Use this workflow when a member needs a response recorded instead of relying on inbox threads.",
+    action: link_to("New request", new_information_request_path, class: "btn-primary") %>
+<% end %>

@@ -1,0 +1,278 @@
+<%= settings_shell(
+  active_tab: :overview,
+  title: "Settings overview",
+  description: "Keep the organisation setup, communication readiness, and admin operations in one place.",
+  icon: :settings
+) do %>
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+    <section class="metric-card-soft">
+      <p class="metric-label">Membership classes</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @membership_class_count %></p>
+      <p class="mt-2 text-sm text-slate-500">Active classes available to the member register.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Role definitions</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @role_definition_count %></p>
+      <p class="mt-2 text-sm text-slate-500">Local titles and canonical governance meanings in use.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Groups</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @group_count %></p>
+      <p class="mt-2 text-sm text-slate-500">Settings-backed teams available for assignment and audiences.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Roster roles</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @operational_role_definition_count %></p>
+      <p class="mt-2 text-sm text-slate-500">Operational roles ready to use on event requirements and assignments.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Templates</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @template_count %></p>
+      <p class="mt-2 text-sm text-slate-500">Active update templates ready for the composer.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Constitution records</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @constitution_document_count %></p>
+      <p class="mt-2 text-sm text-slate-500">Uploaded constitution versions stored for compliance review.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Open disputes</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @open_dispute_count %></p>
+      <p class="mt-2 text-sm text-slate-500">Dispute records still moving through procedural steps.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Active disclosures</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @active_interest_disclosure_count %></p>
+      <p class="mt-2 text-sm text-slate-500">Current interests on the register.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Due filings</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @due_filing_count %></p>
+      <p class="mt-2 text-sm text-slate-500">Filings inside the warning window or already overdue.</p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Officer gaps</p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @officer_compliance_gap_count %></p>
+      <p class="mt-2 text-sm text-slate-500">Appointments still missing consent or eligibility checks.</p>
+    </section>
+  </div>
+
+  <div class="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Needs attention</p>
+        <p class="table-subtitle">These are the setup areas most likely to block members, governance, or outgoing updates.</p>
+      </div>
+      <div class="divide-y divide-slate-200">
+        <div class="flex flex-col gap-4 px-6 py-5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Mail setup</p>
+            <p class="mt-1 text-sm text-slate-500">Real sender details and live delivery handling used by update publishing, roster notifications, and test email.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <%= status_badge(email_delivery_configured? ? "Ready" : "Needs setup", email_delivery_configured? ? :green : :amber) %>
+            <%= link_to "Open Email", settings_email_path, class: "btn-secondary" %>
+          </div>
+        </div>
+        <div class="flex flex-col gap-4 px-6 py-5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Governance coverage</p>
+            <p class="mt-1 text-sm text-slate-500"><%= @missing_roles.any? ? pluralize(@missing_roles.size, "required officer role") + " still needs an appointment." : "All required governance roles are currently covered." %></p>
+          </div>
+          <div class="flex items-center gap-3">
+            <%= status_badge(@missing_roles.any? ? "Attention" : "Covered", @missing_roles.any? ? :amber : :green) %>
+            <%= link_to "Open Roles", settings_role_definitions_path, class: "btn-secondary" %>
+          </div>
+        </div>
+        <div class="flex flex-col gap-4 px-6 py-5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Member updates</p>
+            <p class="mt-1 text-sm text-slate-500">
+              <% if @last_sent_update %>
+                Last sent on <%= @last_sent_update.published_at.to_date.to_fs(:long) %>. Warning threshold: <%= pluralize(settings_resolver.update_warning_threshold_days, "day") %>.
+              <% else %>
+                No email update has been sent yet. Warning threshold: <%= pluralize(settings_resolver.update_warning_threshold_days, "day") %>.
+              <% end %>
+            </p>
+          </div>
+          <div class="flex items-center gap-3">
+            <%= status_badge(@stale_updates ? "Follow up" : "On track", @stale_updates ? :amber : :green) %>
+            <%= link_to "Open Communications", settings_communications_path, class: "btn-secondary" %>
+          </div>
+        </div>
+        <div class="flex flex-col gap-4 px-6 py-5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Roster readiness</p>
+            <p class="mt-1 text-sm text-slate-500"><%= @roster_events_at_risk_count.positive? ? pluralize(@roster_events_at_risk_count, "upcoming event") + " still has a live roster gap or waiting response." : "Upcoming roster events are currently covered." %></p>
+          </div>
+          <div class="flex items-center gap-3">
+            <%= status_badge(@roster_events_at_risk_count.positive? ? "Follow up" : "On track", @roster_events_at_risk_count.positive? ? :amber : :green) %>
+            <%= link_to "Open roster", operational_events_path, class: "btn-secondary" %>
+          </div>
+        </div>
+        <div class="flex flex-col gap-4 px-6 py-5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Operational records</p>
+            <p class="mt-1 text-sm text-slate-500"><%= pluralize(@open_errors_count, "open error") %> and <%= pluralize(@job_counts[:failed], "failed job") %> currently need review.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <%= status_badge((@open_errors_count + @job_counts[:failed]).positive? ? "Review needed" : "Clear", (@open_errors_count + @job_counts[:failed]).positive? ? :amber : :green) %>
+            <%= link_to "Open Errors", settings_system_errors_path, class: "btn-secondary" %>
+          </div>
+        </div>
+        <div class="flex flex-col gap-4 px-6 py-5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Statutory records</p>
+            <p class="mt-1 text-sm text-slate-500">
+              <% if @missing_registered_office || @missing_contact_people %>
+                <%= [("registered office missing" if @missing_registered_office), ("contact people missing" if @missing_contact_people)].compact.to_sentence.capitalize %>.
+              <% elsif @due_filing_count.positive? || @officer_compliance_gap_count.positive? %>
+                <%= pluralize(@due_filing_count, "filing") %> and <%= pluralize(@officer_compliance_gap_count, "officer appointment") %> still need follow-up.
+              <% else %>
+                Current statutory records are in place and the active filing/officer workload is under control.
+              <% end %>
+            </p>
+          </div>
+          <div class="flex items-center gap-3">
+            <%= status_badge((@missing_registered_office || @missing_contact_people || @due_filing_count.positive? || @officer_compliance_gap_count.positive?) ? "Attention" : "Current", (@missing_registered_office || @missing_contact_people || @due_filing_count.positive? || @officer_compliance_gap_count.positive?) ? :amber : :green) %>
+            <%= link_to "Open Statutory", settings_statutory_path, class: "btn-secondary" %>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Quick access</p>
+        <p class="table-subtitle">Move straight into the settings areas most teams revisit week to week.</p>
+      </div>
+      <div class="grid gap-3 p-4">
+        <%= link_to settings_general_path, class: "selection-card" do %>
+          <%= ui_icon(:building, classes: "size-5 text-slate-500") %>
+          <div>
+            <p class="text-sm font-semibold text-slate-900">General</p>
+            <p class="mt-1 text-sm text-slate-500">Organisation profile, registration details, and contact info.</p>
+          </div>
+        <% end %>
+        <%= link_to settings_membership_classes_path, class: "selection-card" do %>
+          <%= ui_icon(:layers, classes: "size-5 text-slate-500") %>
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Membership</p>
+            <p class="mt-1 text-sm text-slate-500">Classes, rights flags, defaults, and member form options.</p>
+          </div>
+        <% end %>
+        <%= link_to settings_communications_path, class: "selection-card" do %>
+          <%= ui_icon(:megaphone, classes: "size-5 text-slate-500") %>
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Communications</p>
+            <p class="mt-1 text-sm text-slate-500">Sender identity, reply-to, templates, and update warning settings.</p>
+          </div>
+        <% end %>
+        <%= link_to settings_operational_role_definitions_path, class: "selection-card" do %>
+          <%= ui_icon(:calendar_check, classes: "size-5 text-slate-500") %>
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Roster roles</p>
+            <p class="mt-1 text-sm text-slate-500">Manage the shared operational roles used on event requirements and assignments.</p>
+          </div>
+        <% end %>
+        <%= link_to settings_integrations_path, class: "selection-card" do %>
+          <%= ui_icon(:plug, classes: "size-5 text-slate-500") %>
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Integrations</p>
+            <p class="mt-1 text-sm text-slate-500">Xero, Zoom, and Microsoft Teams connection state, launch defaults, and practical next steps.</p>
+          </div>
+        <% end %>
+        <%= link_to compliance_findings_path, class: "selection-card" do %>
+          <%= ui_icon(:document_search, classes: "size-5 text-slate-500") %>
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Compliance matrix</p>
+            <p class="mt-1 text-sm text-slate-500">Upload the constitution, review findings, and turn live gaps into action items.</p>
+          </div>
+        <% end %>
+        <%= link_to settings_statutory_path, class: "selection-card" do %>
+          <%= ui_icon(:archive, classes: "size-5 text-slate-500") %>
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Statutory records</p>
+            <p class="mt-1 text-sm text-slate-500">Registered office, contact people, and the regulator-facing record history.</p>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid gap-6 xl:grid-cols-2">
+    <section class="app-card">
+      <div class="table-meta-row flex items-center justify-between gap-4">
+        <div>
+          <p class="table-title">Recent errors</p>
+          <p class="table-subtitle">Readable summaries first, then the detail pages for investigation and triage.</p>
+        </div>
+        <%= link_to "View all", settings_system_errors_path, class: "btn-secondary" %>
+      </div>
+      <% if @recent_errors.any? %>
+        <div class="divide-y divide-slate-200">
+          <% @recent_errors.each do |system_error| %>
+            <%= link_to settings_system_error_path(system_error), class: "block px-6 py-5 transition hover:bg-slate-50" do %>
+              <div class="flex items-start justify-between gap-4">
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900"><%= system_error.message %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= system_error.module_name %> · <%= system_error.error_class %></p>
+                </div>
+                <%= status_badge(system_error.status.humanize, tone_for_system_error(system_error.status)) %>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Errors",
+            title: "No errors recorded yet",
+            description: "When the app captures operational problems, they will appear here and in the Errors tab." %>
+        </div>
+      <% end %>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row flex items-center justify-between gap-4">
+        <div>
+          <p class="table-title">Recent jobs</p>
+          <p class="table-subtitle">Real Solid Queue activity with live status derived from queue records.</p>
+        </div>
+        <%= link_to "View all", settings_jobs_path, class: "btn-secondary" %>
+      </div>
+      <div class="grid gap-3 border-b border-slate-200 px-5 py-4 sm:grid-cols-5">
+        <% @job_counts.each do |status, count| %>
+          <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3">
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400"><%= status.to_s.humanize %></p>
+            <p class="mt-2 text-lg font-semibold text-slate-900"><%= count %></p>
+          </div>
+        <% end %>
+      </div>
+      <% if @recent_jobs.any? %>
+        <div class="divide-y divide-slate-200">
+          <% @recent_jobs.each do |job| %>
+            <% status = solid_queue_job_status(job, failed_job_ids: @failed_job_ids, running_job_ids: @running_job_ids, scheduled_job_ids: @scheduled_job_ids) %>
+            <%= link_to settings_job_path(job), class: "block px-6 py-5 transition hover:bg-slate-50" do %>
+              <div class="flex items-start justify-between gap-4">
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900"><%= job.class_name %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= job.queue_name %> · <%= l(job.created_at, format: :long) %></p>
+                </div>
+                <%= status_badge(status.humanize, tone_for_job_status(status)) %>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Jobs",
+            title: "No jobs have run yet",
+            description: "Queued work such as email tests and delivery jobs will appear here once Solid Queue receives them.",
+            action: link_to("Open Email setup", settings_email_path, class: "btn-primary") %>
+        </div>
+      <% end %>
+    </section>
+  </div>
+<% end %>

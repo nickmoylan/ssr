@@ -1,0 +1,54 @@
+<section class="app-card">
+  <div class="table-meta-row">
+    <p class="table-title">Governance follow-up suggestions</p>
+    <p class="table-subtitle">Review the missing governance steps before creating any meetings or follow-up actions.</p>
+  </div>
+  <div class="p-5">
+    <%= form_with model: ai_run, class: "space-y-5" do %>
+      <% Array(ai_run.output_payload["suggestions"]).each_with_index do |suggestion, index| %>
+        <% due_on = Date.current + suggestion.fetch("due_in_days", 7).to_i.days %>
+        <div class="subtle-panel px-4 py-4 space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <p class="text-sm font-semibold text-slate-900"><%= suggestion["title"] %></p>
+            <%= status_badge suggestion["kind"].to_s.humanize, suggestion["kind"] == "create_meeting" ? :blue : :amber %>
+          </div>
+          <div>
+            <%= label_tag "ai_run_suggestions_#{index}_title", "Title", class: "label" %>
+            <%= text_field_tag "ai_run[suggestions][#{index}][title]", suggestion["title"], class: form_field_classes %>
+          </div>
+          <div>
+            <%= label_tag "ai_run_suggestions_#{index}_details", "Details", class: "label" %>
+            <%= text_area_tag "ai_run[suggestions][#{index}][details]", suggestion["details"], rows: 4, class: form_field_classes %>
+          </div>
+          <div class="grid gap-4 md:grid-cols-2">
+            <div>
+              <%= label_tag "ai_run_suggestions_#{index}_kind", "Action type", class: "label" %>
+              <%= select_tag "ai_run[suggestions][#{index}][kind]",
+                options_for_select([
+                  [ "Create meeting", "create_meeting" ],
+                  [ "Create action", "create_action" ],
+                  [ "Attach document follow-up", "attach_document" ]
+                ], suggestion["kind"]),
+                class: form_field_classes %>
+            </div>
+            <div>
+              <%= label_tag "ai_run_suggestions_#{index}_due_on", "Due on", class: "label" %>
+              <%= date_field_tag "ai_run[suggestions][#{index}][due_on]", due_on, class: form_field_classes %>
+            </div>
+            <div>
+              <%= label_tag "ai_run_suggestions_#{index}_meeting_kind", "Meeting type", class: "label" %>
+              <%= select_tag "ai_run[suggestions][#{index}][meeting_kind]", options_for_select(meeting_kind_options, suggestion["meeting_kind"]), class: form_field_classes %>
+            </div>
+            <div>
+              <%= label_tag "ai_run_suggestions_#{index}_owner_id", "Action owner", class: "label" %>
+              <%= select_tag "ai_run[suggestions][#{index}][owner_id]", options_from_collection_for_select(@members, :id, :name), include_blank: "Use current member", class: form_field_classes %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+      <div class="flex justify-end">
+        <%= submit_tag "Create selected follow-up", class: "btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</section>

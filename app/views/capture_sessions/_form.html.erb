@@ -1,0 +1,80 @@
+<%= form_with model: capture_session,
+  class: "space-y-6",
+  html: {
+    multipart: true,
+    data: {
+      controller: "capture-session-form",
+      action: "submit->capture-session-form#submit input->capture-session-form#persist change->capture-session-form#persist",
+      "capture-session-form-draft-key-value": capture_session.persisted? ? "capture-session-#{capture_session.id}" : "capture-session-draft",
+      "capture-session-form-redirect-base-value": capture_sessions_path
+    }
+  } do |form| %>
+  <section class="app-card p-5 space-y-5">
+    <div class="grid gap-4 md:grid-cols-2">
+      <div>
+        <%= form.label :meeting_id, "Link to meeting", class: "label" %>
+        <%= form.collection_select :meeting_id, @meetings, :id, :title, { include_blank: "Create from capture later" }, class: form_field_classes, data: { "capture-session-form-target": "meeting" } %>
+      </div>
+      <div>
+        <%= form.label :title, class: "label" %>
+        <%= form.text_field :title, class: form_field_classes, placeholder: "Saturday committee catch-up", data: { "capture-session-form-target": "title" } %>
+      </div>
+      <div>
+        <%= form.label :started_at, "Started", class: "label" %>
+        <%= form.datetime_local_field :started_at, class: form_field_classes, data: { "capture-session-form-target": "startedAt" } %>
+      </div>
+      <div>
+        <%= form.label :ended_at, "Ended", class: "label" %>
+        <%= form.datetime_local_field :ended_at, class: form_field_classes, data: { "capture-session-form-target": "endedAt" } %>
+      </div>
+    </div>
+
+    <div class="subtle-panel px-4 py-4">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="text-sm font-semibold text-slate-900">Capture status</p>
+          <p class="mt-1 text-sm text-slate-500" data-capture-session-form-target="status">Ready to save or queue for sync.</p>
+        </div>
+        <%= status_badge capture_session.sync_label, capture_session.synced? ? :green : :amber %>
+      </div>
+    </div>
+
+    <div>
+      <div class="flex items-center justify-between gap-3">
+        <%= label_tag :draft_notes, "Quick notes", class: "label" %>
+        <p class="text-sm text-slate-500">These stay on the device until they can sync safely.</p>
+      </div>
+      <%= text_area_tag "capture_session[draft_notes]", capture_session.draft_notes, rows: 8, class: form_field_classes, placeholder: "Capture rough notes, decisions, names, and follow-up without worrying about structure yet.", data: { "capture-session-form-target": "notes" } %>
+    </div>
+
+    <div class="space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p class="label">Audio capture</p>
+          <p class="mt-1 text-sm text-slate-500">Record in the browser when supported, or upload an existing file. Audio is kept on this device until sync succeeds, then pushed into the central record.</p>
+        </div>
+        <%= hidden_field_tag "capture_session[audio_source_kind]", "recorded", data: { "capture-session-form-target": "audioSource" } %>
+      </div>
+      <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <label class="selection-card gap-3 px-4 py-4">
+          <%= ui_icon(:mic, classes: "size-5 text-blue-600") %>
+          <span class="min-w-0">
+            <span class="block font-medium text-slate-900">In-app recording</span>
+            <span class="mt-1 block text-sm text-slate-500" data-capture-session-form-target="recordingStatus">Not recording yet.</span>
+          </span>
+        </label>
+        <button type="button" class="btn-secondary justify-center" data-action="capture-session-form#startRecording" data-capture-session-form-target="startButton">Start recording</button>
+        <button type="button" class="btn-secondary justify-center" data-action="capture-session-form#stopRecording" data-capture-session-form-target="stopButton" disabled>Stop</button>
+      </div>
+      <div>
+        <%= label_tag :audio_file, "Upload audio file", class: "label" %>
+        <%= file_field_tag "capture_session[audio_file]", accept: "audio/*", class: form_field_classes, data: { "capture-session-form-target": "fileInput", action: "change->capture-session-form#setUploadedSource" } %>
+      </div>
+    </div>
+  </section>
+
+  <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
+    <%= link_to "Back to capture list", capture_sessions_path, class: "btn-secondary" %>
+    <%= form.submit capture_session.persisted? ? "Save capture" : "Save and sync", class: "btn-primary justify-center" %>
+  </div>
+<% end %>

@@ -1,0 +1,41 @@
+<% register_entries = InterestRegisterEntry.includes(interest_disclosure: :member).where(organization: current_organization, related: linkable).latest %>
+
+<section class="app-card">
+  <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div>
+      <p class="table-title">Interests register</p>
+      <p class="table-subtitle">Record active conflicts, recusals, and the actions taken on this matter.</p>
+    </div>
+    <% if can_manage %>
+      <%= link_to "Disclose interest", new_interest_disclosure_path(related_type: linkable.class.name, related_id: linkable.id), class: "btn-secondary" %>
+    <% end %>
+  </div>
+
+  <% if register_entries.any? %>
+    <div class="divide-y divide-slate-200">
+      <% register_entries.each do |entry| %>
+        <div class="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="text-sm font-semibold text-slate-900"><%= entry.interest_disclosure.title %></p>
+              <%= status_badge(entry.interest_disclosure.active? ? "Active" : "Closed", entry.interest_disclosure.active? ? :amber : :slate) %>
+              <% if entry.recusal_required? %>
+                <%= status_badge(entry.recusal_recorded? ? "Recusal recorded" : "Recusal required", entry.recusal_recorded? ? :green : :red) %>
+              <% end %>
+            </div>
+            <p class="mt-1 text-sm text-slate-500"><%= entry.interest_disclosure.member.name %> · <%= entry.interest_disclosure.interest_type.humanize %></p>
+            <p class="mt-2 text-sm text-slate-500"><%= entry.action_taken %></p>
+          </div>
+          <%= link_to "Open disclosure", entry.interest_disclosure, class: "btn-secondary" %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="p-6">
+      <%= render "shared/empty_state",
+        eyebrow: "Interests",
+        title: "No interest disclosures linked here",
+        description: "Use this register when someone has a conflict or declared interest tied to this matter." %>
+    </div>
+  <% end %>
+</section>

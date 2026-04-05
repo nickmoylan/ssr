@@ -1,0 +1,223 @@
+<% page_title "Compliance" %>
+
+<% header_actions = capture do %>
+  <% if @current_constitution_document.present? %>
+    <%= button_to "Refresh findings", refresh_compliance_findings_path, method: :post, class: "btn-secondary" %>
+    <%= link_to "Open constitution", constitution_document_path(@current_constitution_document), class: "btn-secondary" %>
+  <% end %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: "Compliance matrix",
+  description: "Map constitution clauses to active requirements, review live governance gaps, and turn findings into action.",
+  icon: :document_search,
+  actions: header_actions %>
+
+<div class="space-y-6">
+  <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Current constitution</p>
+        <p class="table-subtitle">Keep one current document on file and extract its clauses into records that can be reviewed and mapped.</p>
+      </div>
+
+      <% if @current_constitution_document.present? %>
+        <div class="grid gap-4 border-b border-slate-200 p-5 sm:grid-cols-3">
+          <div class="subtle-panel px-4 py-4">
+            <p class="detail-label">Version</p>
+            <p class="mt-3 text-base font-semibold text-slate-900"><%= @current_constitution_document.version_label %></p>
+            <p class="mt-1 text-sm text-slate-500">Effective <%= @current_constitution_document.effective_on.to_fs(:long) %></p>
+          </div>
+          <div class="subtle-panel px-4 py-4">
+            <p class="detail-label">Clauses</p>
+            <p class="mt-3 text-base font-semibold text-slate-900"><%= @current_constitution_document.constitution_clauses.count %></p>
+            <p class="mt-1 text-sm text-slate-500"><%= @current_constitution_document.extracted? ? "Extracted and reviewable" : "Waiting for extraction" %></p>
+          </div>
+          <div class="subtle-panel px-4 py-4">
+            <p class="detail-label">File</p>
+            <p class="mt-3 text-base font-semibold text-slate-900"><%= @current_constitution_document.filename %></p>
+            <p class="mt-1 text-sm text-slate-500"><%= status_badge(@current_constitution_document.extraction_status.humanize, tone_for_status(@current_constitution_document.extraction_status)) %></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-3 border-b border-slate-200 px-5 py-4">
+          <%= button_to "Extract clauses again", extract_clauses_constitution_document_path(@current_constitution_document), method: :post, class: "btn-secondary" %>
+          <%= form_with url: ai_runs_path, class: "inline-flex" do %>
+            <%= hidden_field_tag :assistant_name, "constitution_mapper" %>
+            <%= hidden_field_tag :context_type, "ConstitutionDocument" %>
+            <%= hidden_field_tag :context_id, @current_constitution_document.id %>
+            <%= submit_tag "Suggest mappings", class: "btn-secondary" %>
+          <% end %>
+          <%= form_with url: ai_runs_path, class: "inline-flex" do %>
+            <%= hidden_field_tag :assistant_name, "compliance_analyzer" %>
+            <%= hidden_field_tag :context_type, "Organization" %>
+            <%= hidden_field_tag :context_id, current_organization.id %>
+            <%= submit_tag "Analyse compliance", class: "btn-primary" %>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Constitution",
+            title: "Upload the current constitution",
+            description: "The compliance matrix becomes useful once the organisation's constitution is stored and its clauses are extracted into records." %>
+        </div>
+      <% end %>
+
+      <div class="p-5">
+        <%= render "constitution_documents/form",
+          constitution_document: @constitution_document,
+          url: constitution_documents_path,
+          submit_label: (@current_constitution_document.present? ? "Upload new version" : "Upload constitution") %>
+      </div>
+    </section>
+
+    <section class="space-y-6">
+      <section class="app-card">
+        <div class="table-meta-row">
+          <p class="table-title">Active frameworks</p>
+          <p class="table-subtitle">Enabled packs come from Settings and determine which requirements are reviewed here.</p>
+        </div>
+        <div class="grid gap-3 p-4">
+          <% @frameworks.each do |framework| %>
+            <div class="selection-card">
+              <div>
+                <p class="text-sm font-semibold text-slate-900"><%= framework.name %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= framework.version %> · <%= framework.jurisdiction %></p>
+              </div>
+              <%= status_badge pluralize(framework.compliance_requirements.active.count, "requirement"), :blue %>
+            </div>
+          <% end %>
+        </div>
+      </section>
+
+      <section class="app-card">
+        <div class="table-meta-row">
+          <p class="table-title">Recent AI assist</p>
+          <p class="table-subtitle">Every assist run is stored and reviewable before anything changes in the system.</p>
+        </div>
+        <% if @latest_ai_runs.any? %>
+          <div class="divide-y divide-slate-200">
+            <% @latest_ai_runs.each do |ai_run| %>
+              <%= link_to ai_run, class: "block px-5 py-4 transition hover:bg-slate-50" do %>
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-900"><%= ai_assistant_label(ai_run.assistant_name) %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= l(ai_run.created_at, format: :long) %></p>
+                  </div>
+                  <%= status_badge(ai_run.accepted? ? "Accepted" : "Review ready", ai_run.accepted? ? :green : :amber) %>
+                </div>
+              <% end %>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="p-6">
+            <%= render "shared/empty_state",
+              eyebrow: "AI",
+              title: "No AI review has been run yet",
+              description: "Use the mapping or analysis actions once the constitution is in place and AI is enabled in Settings." %>
+          </div>
+        <% end %>
+      </section>
+
+      <section class="app-card">
+        <div class="table-meta-row flex items-center justify-between">
+          <div>
+            <p class="table-title">Statutory workflows</p>
+            <p class="table-subtitle">The live records that carry the compliance layer beyond clause mapping.</p>
+          </div>
+          <%= link_to "Open filings", regulatory_filings_path, class: "btn-secondary" %>
+        </div>
+        <div class="grid gap-3 p-4">
+          <%= link_to disputes_path, class: "selection-card" do %>
+            <%= ui_icon(:gavel, classes: "size-5 text-slate-500") %>
+            <div>
+              <p class="text-sm font-semibold text-slate-900">Disputes</p>
+              <p class="mt-1 text-sm text-slate-500"><%= pluralize(@open_disputes.count, "open dispute") %> still in progress.</p>
+            </div>
+          <% end %>
+          <%= link_to interest_disclosures_path, class: "selection-card" do %>
+            <%= ui_icon(:balance, classes: "size-5 text-slate-500") %>
+            <div>
+              <p class="text-sm font-semibold text-slate-900">Interests register</p>
+              <p class="mt-1 text-sm text-slate-500"><%= pluralize(@active_interest_disclosures.count, "active disclosure") %> currently on file.</p>
+            </div>
+          <% end %>
+          <%= link_to regulatory_filings_path, class: "selection-card" do %>
+            <%= ui_icon(:file_stack, classes: "size-5 text-slate-500") %>
+            <div>
+              <p class="text-sm font-semibold text-slate-900">Filings</p>
+              <p class="mt-1 text-sm text-slate-500"><%= pluralize(@due_regulatory_filings.count, "filing") %> currently due or overdue.</p>
+            </div>
+          <% end %>
+          <%= link_to officer_appointments_path, class: "selection-card" do %>
+            <%= ui_icon(:shield, classes: "size-5 text-slate-500") %>
+            <div>
+              <p class="text-sm font-semibold text-slate-900">Officer compliance</p>
+              <p class="mt-1 text-sm text-slate-500"><%= pluralize(@officer_compliance_gaps.count, "appointment") %> still needs consent or qualification detail.</p>
+            </div>
+          <% end %>
+        </div>
+        <div class="border-t border-slate-200 px-5 py-4 text-sm text-slate-500">
+          <% if @missing_registered_office || @missing_contact_people %>
+            <%= [("registered office missing" if @missing_registered_office), ("contact people missing" if @missing_contact_people)].compact.to_sentence.capitalize %>.
+          <% else %>
+            Current registered office and contact person records are in place.
+          <% end %>
+          <%= link_to "Open statutory settings", settings_statutory_path, class: "font-medium text-blue-700 hover:text-blue-800" %>.
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <section class="app-card">
+    <div class="table-meta-row flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p class="table-title">Requirement matrix</p>
+        <p class="table-subtitle">Readable evidence first, then the specific finding pages for action and follow-up.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <span class="toolbar-chip"><%= pluralize(@findings.count, "finding") %></span>
+        <span class="toolbar-chip"><%= pluralize(@findings.count { |finding| finding.status == "gap" }, "gap") %></span>
+      </div>
+    </div>
+
+    <% if @findings.any? %>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead class="bg-slate-50">
+            <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+              <th class="px-6 py-4">Requirement</th>
+              <th class="px-6 py-4">Evidence</th>
+              <th class="px-6 py-4">Status</th>
+              <th class="px-6 py-4">Recommended action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% @findings.each do |finding| %>
+              <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= compliance_finding_path(finding) %>" class="cursor-pointer transition hover:bg-slate-50">
+                <td class="px-6 py-4">
+                  <p class="font-medium text-slate-900"><%= finding.compliance_requirement.title %></p>
+                  <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <%= status_badge finding.compliance_requirement.framework.name, :slate %>
+                    <%= status_badge finding.compliance_requirement.severity.humanize, tone_for_requirement_severity(finding.compliance_requirement.severity) %>
+                  </div>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-600"><%= finding.evidence.presence || "No evidence recorded yet." %></td>
+                <td class="px-6 py-4"><%= status_badge finding.status.humanize, tone_for_compliance_status(finding.status) %></td>
+                <td class="px-6 py-4 text-sm text-slate-600"><%= truncate(finding.recommendation, length: 120) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="p-6">
+        <%= render "shared/empty_state",
+          eyebrow: "Findings",
+          title: "No findings have been generated yet",
+          description: "Upload the constitution, extract its clauses, and refresh the findings to build the matrix." %>
+      </div>
+    <% end %>
+  </section>
+</div>

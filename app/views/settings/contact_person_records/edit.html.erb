@@ -1,0 +1,48 @@
+<%= settings_shell(
+  active_tab: :statutory,
+  title: "Edit contact person",
+  description: "Adjust the contact person record while preserving the statutory history.",
+  icon: :archive
+) do %>
+  <%= render "shared/form_errors", record: @contact_person_record %>
+
+  <%= form_with model: [ :settings, @contact_person_record ], class: "space-y-6" do |form| %>
+    <section class="section-card">
+      <div class="form-section-body space-y-5">
+        <div class="grid gap-5 md:grid-cols-2">
+          <div>
+            <%= form.label :member_id, "Member", class: "label" %>
+            <%= form.select :member_id, options_from_collection_for_select(current_organization.members.active.alphabetically, :id, :name, @contact_person_record.member_id), { include_blank: "External contact" }, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :full_name, class: "label" %>
+            <%= form.text_field :full_name, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :email, class: "label" %>
+            <%= form.email_field :email, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :phone, class: "label" %>
+            <%= form.telephone_field :phone, class: form_field_classes %>
+          </div>
+          <div class="md:col-span-2">
+            <%= form.label :address, class: "label" %>
+            <%= form.text_area :address, rows: 3, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :effective_on, class: "label" %>
+            <%= form.date_field :effective_on, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :ended_on, class: "label" %>
+            <%= form.date_field :ended_on, class: form_field_classes %>
+          </div>
+        </div>
+      </div>
+      <div class="form-section-footer">
+        <%= form.submit "Save contact person", class: "btn-primary" %>
+      </div>
+    </section>
+  <% end %>
+<% end %>

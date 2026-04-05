@@ -1,0 +1,85 @@
+<%= settings_shell(
+  active_tab: :communications,
+  title: "Communications",
+  description: "Manage sender defaults, reply-to handling, update warning thresholds, and the live templates used by the composer.",
+  icon: :megaphone,
+  actions: link_to("New template", new_settings_communication_template_path, class: "btn-primary")
+) do %>
+  <%= render "shared/form_errors", record: @communication_setting %>
+
+  <%= form_with model: @communication_setting, url: settings_communications_path, method: :patch, class: "space-y-6" do |form| %>
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Sender defaults</h2>
+        <p class="mt-1 text-sm text-slate-500">Update publishing and test email use these settings directly. Nothing falls back to hidden mail identities.</p>
+      </div>
+      <div class="form-section-body space-y-5">
+        <div class="grid gap-5 md:grid-cols-2">
+          <div>
+            <%= form.label :default_sender_name, class: "label" %>
+            <%= form.text_field :default_sender_name, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :default_sender_email, class: "label" %>
+            <%= form.email_field :default_sender_email, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :default_reply_to_email, class: "label" %>
+            <%= form.email_field :default_reply_to_email, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :update_warning_threshold_days, "Warn if no update has been sent in this many days", class: "label" %>
+            <%= form.number_field :update_warning_threshold_days, class: form_field_classes, min: 1 %>
+          </div>
+        </div>
+      </div>
+      <div class="form-section-footer">
+        <%= form.submit "Save communication settings", class: "btn-primary" %>
+      </div>
+    </section>
+  <% end %>
+
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Template library</p>
+      <p class="table-subtitle">Templates are editable records. Changes appear immediately when someone starts a new update from them.</p>
+    </div>
+    <% if @communication_templates.any? %>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead class="bg-slate-50">
+            <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+              <th class="px-6 py-4">Template</th>
+              <th class="px-6 py-4">Kind</th>
+              <th class="px-6 py-4">Status</th>
+              <th class="px-6 py-4"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% @communication_templates.each do |template| %>
+              <tr class="hover:bg-slate-50">
+                <td class="px-6 py-4">
+                  <p class="font-medium text-slate-900"><%= template.name %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= template.subject %></p>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-600"><%= template.kind.humanize %></td>
+                <td class="px-6 py-4"><%= status_badge(template.active? ? "Active" : "Archived", template.active? ? :green : :red) %></td>
+                <td class="px-6 py-4 text-right">
+                  <%= link_to "Edit", edit_settings_communication_template_path(template), class: "btn-secondary" %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="p-6">
+        <%= render "shared/empty_state",
+          eyebrow: "Templates",
+          title: "No templates yet",
+          description: "Create the first template so recurring updates start from real reusable content instead of hardcoded sample text.",
+          action: link_to("Add template", new_settings_communication_template_path, class: "btn-primary") %>
+      </div>
+    <% end %>
+  </section>
+<% end %>

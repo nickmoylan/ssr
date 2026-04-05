@@ -1,0 +1,2 @@
+class ReminderDeliveryFailure < StandardError
+end

@@ -1,0 +1,72 @@
+<% page_title "Membership classes" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Configuration",
+  title: "Membership classes",
+  description: "Define the classes that appear on the member register and keep them in a clear operating order.",
+  icon: :layers %>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  <section class="metric-card-soft">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Active classes</p>
+      <%= ui_icon(:check, classes: "size-4 text-emerald-500") %>
+    </div>
+    <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @membership_classes.count(&:active?) %></p>
+  </section>
+  <section class="metric-card-soft">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Hidden classes</p>
+      <%= ui_icon(:clock, classes: "size-4 text-slate-500") %>
+    </div>
+    <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @membership_classes.count { |membership_class| !membership_class.active? } %></p>
+  </section>
+  <section class="metric-card-soft">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Configured order</p>
+      <%= ui_icon(:layers, classes: "size-4 text-blue-500") %>
+    </div>
+    <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900"><%= @membership_classes.maximum(:position) || 0 %></p>
+  </section>
+</div>
+
+<div class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+  <section class="table-shell">
+    <div class="table-meta-row">
+      <p class="table-title">Current classes</p>
+      <p class="table-subtitle"><%= pluralize(@membership_classes.count, "class") %> available for use in the live register.</p>
+    </div>
+    <% if @membership_classes.any? %>
+      <div class="divide-y divide-slate-200">
+        <% @membership_classes.each do |membership_class| %>
+          <div class="px-5 py-4">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <p class="font-medium text-slate-900"><%= membership_class.name %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= membership_class.description.presence || "No description yet." %></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <%= status_badge membership_class.active? ? "Active" : "Hidden", membership_class.active? ? :green : :slate %>
+                <%= link_to "Edit", edit_membership_class_path(membership_class), class: "btn-secondary" %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="px-5 py-6 text-sm text-slate-500">Create the membership structure first.</div>
+    <% end %>
+  </section>
+
+  <section class="space-y-4">
+    <div class="rounded-xl border border-slate-200 bg-white px-6 py-5 shadow-sm">
+      <div class="page-icon-chip">
+        <%= ui_icon(:layers, classes: "size-5") %>
+      </div>
+      <p class="eyebrow mt-4">New class</p>
+      <h2 class="mt-2 text-xl font-semibold tracking-tight text-slate-900">Add a membership class</h2>
+      <p class="mt-2 text-sm text-slate-500">Add the next class without leaving the register configuration screen.</p>
+    </div>
+    <%= render "form", membership_class: @membership_class %>
+  </section>
+</div>

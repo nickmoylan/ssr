@@ -1,0 +1,147 @@
+<%= settings_shell(
+  active_tab: :integrations,
+  title: "Integrations",
+  description: "See which external services are genuinely configured, choose the default provider for governance meetings, and keep practical notes with each connection.",
+  icon: :plug
+) do %>
+  <section class="app-card">
+    <div class="table-meta-row">
+      <p class="table-title">Integration register</p>
+      <p class="table-subtitle">Connection state is shown honestly from the environment and any stored connection record. Manual provider links still work even when an API connection is not configured.</p>
+    </div>
+    <div class="divide-y divide-slate-200">
+      <div class="px-6 py-5">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Xero</p>
+            <p class="mt-1 text-sm text-slate-500">Finance coordination integration. This screen does not pretend data is connected when it is not.</p>
+          </div>
+          <%= status_badge(@xero_status.humanize, tone_for_provider_status(@xero_status)) %>
+        </div>
+        <div class="mt-4 grid gap-4 md:grid-cols-3">
+          <div class="inline-note">
+            <p class="font-medium text-slate-900">Client setup</p>
+            <p class="mt-1 text-slate-500"><%= ENV["XERO_CLIENT_ID"].present? && ENV["XERO_CLIENT_SECRET"].present? ? "Client credentials are present." : "Client credentials are not configured." %></p>
+          </div>
+          <div class="inline-note">
+            <p class="font-medium text-slate-900">Connected tenant</p>
+            <p class="mt-1 text-slate-500"><%= @xero_connection&.tenant_name.presence || @integration_setting.xero_tenant_name.presence || "No tenant connected yet." %></p>
+          </div>
+          <div class="inline-note">
+            <p class="font-medium text-slate-900">Foundation records</p>
+            <p class="mt-1 text-slate-500"><%= pluralize(@finance_reference_count, "reference") %> · <%= @latest_finance_snapshot ? "Latest snapshot #{l(@latest_finance_snapshot.as_of_date, format: :long)}" : "No snapshots yet." %></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-5">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Zoom</p>
+            <p class="mt-1 text-sm text-slate-500">Manual Zoom links are fully supported. A connected state only appears when real provider credentials and a stored account connection both exist.</p>
+          </div>
+          <%= status_badge(@zoom_status.humanize, tone_for_provider_status(@zoom_status)) %>
+        </div>
+        <div class="mt-4 grid gap-4 md:grid-cols-3">
+          <div class="inline-note">
+            <p class="font-medium text-slate-900">Client setup</p>
+            <p class="mt-1 text-slate-500"><%= ENV["ZOOM_CLIENT_ID"].present? && ENV["ZOOM_CLIENT_SECRET"].present? ? "Client credentials are present." : "Client credentials are not configured." %></p>
+          </div>
+          <div class="inline-note">
+            <p class="font-medium text-slate-900">Launch buttons</p>
+            <p class="mt-1 text-slate-500"><%= @integration_setting.zoom_launch_enabled? ? "Enabled on governance meeting pages." : "Turned off on governance meeting pages." %></p>
+          </div>
+          <div class="inline-note">
+            <p class="font-medium text-slate-900">Last checked</p>
+            <p class="mt-1 text-slate-500"><%= @integration_setting.zoom_last_checked_at ? l(@integration_setting.zoom_last_checked_at, format: :long) : "Not checked yet." %></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-5">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Microsoft Teams</p>
+            <p class="mt-1 text-sm text-slate-500">Manual Teams links are fully supported. A connected state only appears when real provider credentials and a stored account connection both exist.</p>
+          </div>
+          <%= status_badge(@teams_status.humanize, tone_for_provider_status(@teams_status)) %>
+        </div>
+        <div class="mt-4 grid gap-4 md:grid-cols-3">
+          <div class="inline-note">
+            <p class="font-medium text-slate-900">Client setup</p>
+            <p class="mt-1 text-slate-500"><%= ENV["MICROSOFT_CLIENT_ID"].present? && ENV["MICROSOFT_CLIENT_SECRET"].present? && ENV["MICROSOFT_TENANT_ID"].present? ? "Client credentials are present." : "Client credentials are not configured." %></p>
+          </div>
+          <div class="inline-note">
+            <p class="font-medium text-slate-900">Launch buttons</p>
+            <p class="mt-1 text-slate-500"><%= @integration_setting.teams_launch_enabled? ? "Enabled on governance meeting pages." : "Turned off on governance meeting pages." %></p>
+          </div>
+          <div class="inline-note">
+            <p class="font-medium text-slate-900">Last checked</p>
+            <p class="mt-1 text-slate-500"><%= @integration_setting.teams_last_checked_at ? l(@integration_setting.teams_last_checked_at, format: :long) : "Not checked yet." %></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <%= render "shared/form_errors", record: @integration_setting %>
+  <%= form_with model: @integration_setting, url: settings_integrations_path, method: :patch do |form| %>
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Meeting providers</h2>
+        <p class="mt-1 text-sm text-slate-500">Choose the default provider and decide whether provider-specific launch buttons should appear on linked governance meetings.</p>
+      </div>
+      <div class="form-section-body grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :default_meeting_provider, "Default provider", class: "label" %>
+          <%= form.select :default_meeting_provider, IntegrationSetting::MEETING_PROVIDERS.map { |provider| [ meeting_provider_label(provider), provider ] }, {}, class: form_field_classes %>
+          <p class="hint">New provider-link forms start with this provider selected.</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="subtle-panel px-4 py-4">
+            <span class="flex items-start justify-between gap-3">
+              <span>
+                <span class="block text-sm font-semibold text-slate-900">Zoom launch button</span>
+                <span class="mt-1 block text-sm text-slate-500">Show the provider-specific Zoom button where a Zoom link exists.</span>
+              </span>
+              <%= form.check_box :zoom_launch_enabled, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            </span>
+          </label>
+          <label class="subtle-panel px-4 py-4">
+            <span class="flex items-start justify-between gap-3">
+              <span>
+                <span class="block text-sm font-semibold text-slate-900">Teams launch button</span>
+                <span class="mt-1 block text-sm text-slate-500">Show the provider-specific Teams button where a Teams link exists.</span>
+              </span>
+              <%= form.check_box :teams_launch_enabled, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            </span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Operational notes</h2>
+        <p class="mt-1 text-sm text-slate-500">Keep the next practical step visible without pretending an integration is connected when it is not.</p>
+      </div>
+      <div class="form-section-body grid gap-5 md:grid-cols-3">
+        <div class="md:col-span-1">
+          <%= form.label :xero_notes, "Xero note", class: "label" %>
+          <%= form.text_area :xero_notes, rows: 5, class: form_field_classes %>
+        </div>
+        <div class="md:col-span-1">
+          <%= form.label :zoom_notes, "Zoom note", class: "label" %>
+          <%= form.text_area :zoom_notes, rows: 5, class: form_field_classes %>
+        </div>
+        <div class="md:col-span-1">
+          <%= form.label :teams_notes, "Microsoft Teams note", class: "label" %>
+          <%= form.text_area :teams_notes, rows: 5, class: form_field_classes %>
+        </div>
+      </div>
+      <div class="form-section-footer">
+        <%= form.submit "Save integration settings", class: "btn-primary" %>
+      </div>
+    </section>
+  <% end %>
+<% end %>

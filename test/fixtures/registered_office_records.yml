@@ -1,0 +1,12 @@
+current_office:
+  organization: harbour
+  address: "12 Wharf Road\nAuckland 1010"
+  effective_on: 2026-01-01
+  created_by: chair
+
+old_office:
+  organization: harbour
+  address: "8 Harbour Lane\nAuckland 1010"
+  effective_on: 2025-01-01
+  ended_on: 2025-12-31
+  created_by: chair

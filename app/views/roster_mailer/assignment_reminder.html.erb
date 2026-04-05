@@ -1,0 +1,10 @@
+<p>Kia ora <%= @member.first_name %>,</p>
+
+<p>This is a reminder to confirm your roster assignment for <strong><%= @event.title %></strong>.</p>
+
+<p>Assigned role: <strong><%= @assignment.operational_role_definition.name %></strong>.</p>
+
+<p><%= link_to "Confirm or decline the role", operational_event_url(@event) %></p>
+
+<p>Ngā mihi,</p>
+<p><%= @organization_display_name %></p>

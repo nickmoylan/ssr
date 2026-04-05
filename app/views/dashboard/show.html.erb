@@ -1,0 +1,665 @@
+<% page_title "Dashboard" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Dashboard",
+  title: "Overview",
+  description: "Keep the organisation focused on overdue follow-up, pending decisions, and roster work that still needs attention.",
+  icon: :dashboard %>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Capture reviews</p>
+      <%= ui_icon(:mic, classes: "size-4 text-blue-500") %>
+    </div>
+    <p class="metric-value"><%= @pending_capture_reviews.size %></p>
+    <p class="mt-2 text-sm text-slate-500">Transcripts waiting to be reviewed and confirmed into structured records.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Minutes awaiting approval</p>
+      <%= ui_icon(:document, classes: "size-4 text-amber-500") %>
+    </div>
+    <p class="metric-value"><%= @circulated_minute_records.size %></p>
+    <p class="mt-2 text-sm text-slate-500">Circulated minutes that still need formal approval from a later meeting.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Unread notifications</p>
+      <%= ui_icon(:bell, classes: "size-4 text-blue-500") %>
+    </div>
+    <p class="metric-value"><%= @unread_notifications.size %></p>
+    <p class="mt-2 text-sm text-slate-500">Transcript updates, reminders, and approval requests still waiting for attention.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Overdue actions</p>
+      <%= ui_icon(:alert, classes: "size-4 text-rose-500") %>
+    </div>
+    <p class="metric-value"><%= @overdue_actions.size %></p>
+    <p class="mt-2 text-sm text-slate-500">Past-due work requiring immediate follow-up.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Pending approvals</p>
+      <%= ui_icon(:clock, classes: "size-4 text-amber-500") %>
+    </div>
+    <p class="metric-value"><%= @pending_approvals.size %></p>
+    <p class="mt-2 text-sm text-slate-500">Decisions still waiting on named approvers.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Missing roles</p>
+      <%= ui_icon(:badge, classes: "size-4 text-slate-500") %>
+    </div>
+    <p class="metric-value"><%= @missing_roles.size %></p>
+    <p class="mt-2 text-sm text-slate-500">Required governance appointments still unfilled.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Upcoming roster events</p>
+      <%= ui_icon(:calendar_check, classes: "size-4 text-blue-500") %>
+    </div>
+    <p class="metric-value"><%= @upcoming_operational_events.size %></p>
+    <p class="mt-2 text-sm text-slate-500">Operational events still ahead that need roster attention.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Roster gaps</p>
+      <%= ui_icon(:users, classes: "size-4 text-amber-500") %>
+    </div>
+    <p class="metric-value"><%= @roster_gaps %></p>
+    <p class="mt-2 text-sm text-slate-500">Required roster positions still missing across upcoming events.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Missing responses</p>
+      <%= ui_icon(:clock, classes: "size-4 text-amber-500") %>
+    </div>
+    <p class="metric-value"><%= @roster_missing_responses %></p>
+    <p class="mt-2 text-sm text-slate-500">Availability replies still missing before assignments can be confirmed.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Last update sent</p>
+      <%= ui_icon(:megaphone, classes: "size-4 text-blue-500") %>
+    </div>
+    <p class="mt-3 text-base font-semibold text-slate-900"><%= @last_sent_update ? @last_sent_update.published_at.to_date.to_fs(:long) : "No email sent yet" %></p>
+    <p class="mt-2 text-sm text-slate-500"><%= @last_sent_update&.title || "Publish and send the first #{settings_resolver.publication_label.downcase} to start the delivery record." %></p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Compliance gaps</p>
+      <%= ui_icon(:document_search, classes: "size-4 text-amber-500") %>
+    </div>
+    <p class="metric-value"><%= @compliance_gap_count %></p>
+    <p class="mt-2 text-sm text-slate-500">
+      <% if @governance_review_due %>
+        Governance review is overdue.
+      <% elsif @governance_review_warning %>
+        Governance review is due by <%= l(@governance_review_due_on, format: :long) %>.
+      <% else %>
+        Live requirement gaps based on the constitution and recorded system evidence.
+      <% end %>
+    </p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Open disputes</p>
+      <%= ui_icon(:gavel, classes: "size-4 text-amber-500") %>
+    </div>
+    <p class="metric-value"><%= @open_disputes.size %></p>
+    <p class="mt-2 text-sm text-slate-500">Formal disputes still in progress or waiting on response.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Active disclosures</p>
+      <%= ui_icon(:balance, classes: "size-4 text-blue-500") %>
+    </div>
+    <p class="metric-value"><%= @active_interest_disclosure_count %></p>
+    <p class="mt-2 text-sm text-slate-500">Interest disclosures currently active in the register.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Due filings</p>
+      <%= ui_icon(:file_stack, classes: "size-4 text-rose-500") %>
+    </div>
+    <p class="metric-value"><%= @due_regulatory_filings.size %></p>
+    <p class="mt-2 text-sm text-slate-500">Annual returns or statements that currently need attention.</p>
+  </section>
+  <section class="metric-card">
+    <div class="flex items-center justify-between gap-3">
+      <p class="metric-label">Officer gaps</p>
+      <%= ui_icon(:shield, classes: "size-4 text-amber-500") %>
+    </div>
+    <p class="metric-value"><%= @officer_compliance_gap_count %></p>
+    <p class="mt-2 text-sm text-slate-500">Officer appointments still missing consent or eligibility detail.</p>
+  </section>
+</div>
+
+<div class="grid gap-6 xl:grid-cols-[1.35fr_0.95fr]">
+  <div class="space-y-6">
+    <section class="app-card">
+      <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p class="table-title">Governance capture queue</p>
+          <p class="table-subtitle">Work through transcript review, minutes approval, and fast follow-up from the same place.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <%= link_to "Record meeting", new_capture_session_path, class: "btn-primary" %>
+          <%= link_to "Open notifications", notifications_path, class: "btn-secondary" %>
+        </div>
+      </div>
+      <div class="grid gap-4 p-5 lg:grid-cols-3">
+        <div class="selection-card">
+          <div>
+            <p class="font-medium text-slate-900">Record meeting</p>
+            <p class="mt-1 text-sm text-slate-500">Capture notes and audio without forcing structure in the room.</p>
+          </div>
+          <%= link_to "Open capture", new_capture_session_path, class: "btn-secondary" %>
+        </div>
+        <div class="selection-card">
+          <div>
+            <p class="font-medium text-slate-900">Approve minutes</p>
+            <p class="mt-1 text-sm text-slate-500">Keep previous minutes moving through the formal approval path.</p>
+          </div>
+          <% if @circulated_minute_records.first.present? %>
+            <%= link_to "Open next approval", @circulated_minute_records.first, class: "btn-secondary" %>
+          <% else %>
+            <%= status_badge "Nothing waiting", :green %>
+          <% end %>
+        </div>
+        <div class="selection-card">
+          <div>
+            <p class="font-medium text-slate-900">Mark action done</p>
+            <p class="mt-1 text-sm text-slate-500">Close completed follow-up from meeting capture without extra navigation.</p>
+          </div>
+          <% if @overdue_actions.first.present? %>
+            <%= button_to "Complete next item", complete_action_item_path(@overdue_actions.first), method: :patch, class: "btn-secondary" %>
+          <% else %>
+            <%= status_badge "No overdue actions", :green %>
+          <% end %>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p class="table-title">Overdue actions</p>
+          <p class="table-subtitle">The highest-priority follow-up items across the organisation.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <span class="toolbar-chip"><%= pluralize(@overdue_actions.size, "item") %></span>
+          <%= link_to "View all", action_items_path, class: "btn-secondary" %>
+        </div>
+      </div>
+
+      <% if @overdue_actions.any? %>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200">
+            <thead class="bg-slate-50">
+              <tr class="text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                <th class="px-6 py-4">Action</th>
+                <th class="px-6 py-4">Owner</th>
+                <th class="px-6 py-4">Due</th>
+                <th class="px-6 py-4">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <% @overdue_actions.each do |action_item| %>
+                <tr data-controller="table-row" data-action="click->table-row#visit" data-url="<%= action_item_path(action_item) %>" class="cursor-pointer transition hover:bg-slate-50">
+                  <td class="px-6 py-4">
+                    <p class="font-medium text-slate-900"><%= action_item.title %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= action_item.decision&.title || "Standalone action" %></p>
+                  </td>
+                  <td class="px-6 py-4 text-sm text-slate-600"><%= action_item.owner.name %></td>
+                  <td class="px-6 py-4 text-sm text-slate-600"><%= action_item.due_on.to_fs(:long) %></td>
+                  <td class="px-6 py-4"><%= status_badge action_item.status_badge, :red %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Actions",
+            title: "No overdue work",
+            description: "Nothing currently open has slipped past its due date." %>
+        </div>
+      <% end %>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p class="table-title">Pending approvals</p>
+          <p class="table-subtitle">Real approval tasks tied to current governance decisions.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <span class="toolbar-chip"><%= pluralize(@pending_approvals.size, "approval") %></span>
+          <%= link_to "View decisions", decisions_path, class: "btn-secondary" %>
+        </div>
+      </div>
+
+      <% if @pending_approvals.any? %>
+        <div class="divide-y divide-slate-200">
+          <% @pending_approvals.each do |approval| %>
+            <div class="flex flex-col gap-4 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+              <div class="min-w-0">
+                <%= link_to approval.decision.title, approval.decision, class: "truncate text-sm font-semibold text-slate-900 hover:text-blue-700" %>
+                <p class="mt-1 text-sm text-slate-500">Awaiting <%= approval.approver.name %></p>
+              </div>
+              <div class="flex gap-2">
+                <%= button_to "Approve", approve_decision_approval_path(approval), method: :patch, class: "btn-primary" %>
+                <%= button_to "Reject", reject_decision_approval_path(approval), method: :patch, class: "btn-secondary" %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Approvals",
+            title: "No decisions are waiting",
+            description: "Current decisions are either fully approved, rejected, or still in draft." %>
+        </div>
+      <% end %>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p class="table-title">Transcript review queue</p>
+          <p class="table-subtitle">These captures are synced and transcribed, but still need a person to confirm the record.</p>
+        </div>
+        <%= link_to "Open capture", capture_sessions_path, class: "btn-secondary" %>
+      </div>
+
+      <% if @pending_capture_reviews.any? %>
+        <div class="divide-y divide-slate-200">
+          <% @pending_capture_reviews.each do |capture_session| %>
+            <%= link_to capture_session, class: "block px-6 py-4 transition hover:bg-slate-50" do %>
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-slate-900"><%= capture_session.title_for_display %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= capture_session.meeting&.title || "Meeting will be created on review" %></p>
+                </div>
+                <%= status_badge "Review now", :blue %>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Capture",
+            title: "No transcript reviews waiting",
+            description: "Synced captures will show up here once their transcript is ready for confirmation." %>
+        </div>
+      <% end %>
+    </section>
+  </div>
+
+  <div class="space-y-6">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Approval inbox</p>
+        <p class="table-subtitle">Keep minutes and follow-up approvals moving without bouncing through multiple screens.</p>
+      </div>
+      <% if @circulated_minute_records.any? || @unread_notifications.any? %>
+        <div class="divide-y divide-slate-200">
+          <% @circulated_minute_records.each do |minute_record| %>
+            <%= link_to minute_record, class: "block px-6 py-4 transition hover:bg-slate-50" do %>
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-slate-900"><%= minute_record.title %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= minute_record.meeting.title %> · <%= minute_record.version_label %></p>
+                </div>
+                <%= status_badge "Approve", :amber %>
+              </div>
+            <% end %>
+          <% end %>
+          <% @unread_notifications.each do |notification| %>
+            <div class="px-6 py-4">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-slate-900"><%= notification.message %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= time_ago_in_words(notification.created_at) %> ago</p>
+                </div>
+                <%= status_badge "Unread", :blue %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Approvals",
+            title: "Nothing waiting in the inbox",
+            description: "Approval prompts, transcript notices, and follow-up reminders will gather here when they need attention." %>
+        </div>
+      <% end %>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Upcoming roster events</p>
+        <p class="table-subtitle">Use these running-day and event records to close availability and assignment gaps before the day arrives.</p>
+      </div>
+      <% if @upcoming_operational_events.any? %>
+        <div class="divide-y divide-slate-200">
+          <% @upcoming_operational_events.each do |operational_event| %>
+            <%= link_to operational_event, class: "block px-6 py-4 transition hover:bg-slate-50" do %>
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-slate-900"><%= operational_event.title %></p>
+                  <p class="mt-1 text-sm text-slate-500">
+                    <%= l(operational_event.starts_at, format: :long) %>
+                    <% if operational_event.group.present? %>
+                      · <%= operational_event.group.name %>
+                    <% end %>
+                  </p>
+                  <p class="mt-2 text-sm text-slate-500">
+                    <%= pluralize(operational_event.gap_count, "gap") %> ·
+                    <%= pluralize(operational_event.pending_response_count, "missing response") %>
+                  </p>
+                </div>
+                <%= status_badge(operational_event.roster_risk? ? "Needs work" : "On track", operational_event.roster_risk? ? :amber : :green) %>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="p-6">
+          <%= render "shared/empty_state",
+            eyebrow: "Roster",
+            title: "No upcoming roster events",
+            description: "Create the next operational event to start collecting availability and building assignments.",
+            action: (link_to("Open roster", operational_events_path, class: "btn-primary") if current_member.can_manage_roster?) %>
+        </div>
+      <% end %>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Governance coverage</p>
+        <p class="table-subtitle">Track whether the core officer roles are actively filled.</p>
+      </div>
+      <div class="p-4 space-y-3">
+        <% if @missing_roles.any? %>
+          <% @missing_roles.each do |role| %>
+            <div class="subtle-panel flex items-center justify-between px-4 py-3">
+              <div>
+                <p class="text-sm font-medium text-slate-900"><%= role.name %></p>
+                <p class="mt-1 text-sm text-slate-500">Required for baseline governance coverage.</p>
+              </div>
+              <%= status_badge "Missing", :amber %>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="subtle-panel px-4 py-4">
+            <p class="text-sm font-medium text-slate-900">All required officer roles are currently appointed.</p>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row flex items-center justify-between">
+        <div>
+          <p class="table-title">Governance execution</p>
+          <p class="table-subtitle">Only the next actions that matter for running governance in practice.</p>
+        </div>
+        <div class="flex gap-2">
+          <%= link_to "Meetings", meetings_path, class: "btn-secondary" %>
+          <%= link_to "Info requests", information_requests_path, class: "btn-secondary" %>
+        </div>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="subtle-panel px-4 py-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium text-slate-900">Committee meeting rhythm</p>
+              <p class="mt-1 text-sm text-slate-500">
+                <% if @committee_meeting_overdue %>
+                  No committee meeting has been recorded inside the <%= pluralize(settings_resolver.committee_meeting_frequency_days, "day") %> threshold.
+                <% elsif @committee_meeting_warning && @committee_meeting_due_on.present? %>
+                  The next committee meeting should be recorded by <%= l(@committee_meeting_due_on, format: :long) %>.
+                <% else %>
+                  Committee meeting rhythm is currently inside the configured threshold.
+                <% end %>
+              </p>
+            </div>
+            <%= status_badge(@committee_meeting_overdue ? "Overdue" : (@committee_meeting_warning ? "Due soon" : "Current"), @committee_meeting_overdue ? :red : (@committee_meeting_warning ? :amber : :green)) %>
+          </div>
+        </div>
+
+        <div class="subtle-panel px-4 py-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium text-slate-900">AGM requirements</p>
+              <p class="mt-1 text-sm text-slate-500">
+                <% if @agm_meetings_missing_requirements.any? %>
+                  <%= @agm_meetings_missing_requirements.first.title %> is still missing: <%= @agm_meetings_missing_requirements.first.missing_agm_items.to_sentence %>.
+                <% else %>
+                  No AGM checklist gaps are showing right now.
+                <% end %>
+              </p>
+            </div>
+            <%= status_badge(@agm_meetings_missing_requirements.any? ? "Needs work" : "Current", @agm_meetings_missing_requirements.any? ? :amber : :green) %>
+          </div>
+        </div>
+
+        <div class="subtle-panel px-4 py-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium text-slate-900">Membership standing</p>
+              <p class="mt-1 text-sm text-slate-500">
+                <% if @unfinancial_members.any? %>
+                  <% if @unfinancial_members.one? %>
+                    <%= @unfinancial_members.first.name %> is flagged unfinancial.
+                  <% else %>
+                    <%= @unfinancial_members.first.name %> and <%= pluralize(@unfinancial_members.count - 1, "other member") %> are flagged unfinancial.
+                  <% end %>
+                <% else %>
+                  No members are currently flagged unfinancial.
+                <% end %>
+              </p>
+            </div>
+            <%= status_badge(@unfinancial_members.any? ? "Attention" : "Clear", @unfinancial_members.any? ? :amber : :green) %>
+          </div>
+        </div>
+
+        <div class="subtle-panel px-4 py-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium text-slate-900">Information requests</p>
+              <p class="mt-1 text-sm text-slate-500">
+                <% if @open_information_requests.any? %>
+                  <%= pluralize(@open_information_requests.count, "request") %> still waiting for a response.
+                <% else %>
+                  No open information requests are waiting right now.
+                <% end %>
+              </p>
+            </div>
+            <%= status_badge(@open_information_requests.any? ? "Open" : "Clear", @open_information_requests.any? ? :blue : :green) %>
+          </div>
+        </div>
+
+        <% if current_member.can_manage_governance? %>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4">
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <p class="text-sm font-medium text-slate-900">AI governance gap review</p>
+                <p class="mt-1 text-sm text-slate-500">Use AI to suggest concrete follow-up for missing meetings, AGM items, documents, filings, or disclosures. Nothing is created until you confirm it.</p>
+              </div>
+              <%= status_badge(settings_resolver.ai_provider_configured? ? "Configured" : "Not configured", settings_resolver.ai_provider_configured? ? :green : :amber) %>
+            </div>
+            <div class="mt-4">
+              <%= form_with url: ai_runs_path, class: "flex flex-wrap gap-3" do %>
+                <%= hidden_field_tag :assistant_name, "governance_gap_analyzer" %>
+                <%= hidden_field_tag :context_type, "Organization" %>
+                <%= hidden_field_tag :context_id, current_organization.id %>
+                <%= submit_tag "Suggest governance follow-up", class: "btn-primary" %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+
+        <% if @governance_execution_gaps.any? %>
+          <div class="rounded-xl border border-slate-200 bg-white px-4 py-4">
+            <p class="text-sm font-medium text-slate-900">Current governance gaps</p>
+            <div class="mt-3 space-y-3">
+              <% @governance_execution_gaps.each do |gap| %>
+                <div class="flex items-start justify-between gap-3 rounded-lg border border-slate-200 px-3 py-3">
+                  <div>
+                    <p class="text-sm font-medium text-slate-900"><%= gap[:title] %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= gap[:details] %></p>
+                  </div>
+                  <%= status_badge gap[:kind].to_s.humanize, :amber %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row flex items-center justify-between">
+        <div>
+          <p class="table-title">Statutory work</p>
+          <p class="table-subtitle">The regulator-facing items that need action next.</p>
+        </div>
+        <%= link_to "Open compliance", compliance_findings_path, class: "btn-secondary" %>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="subtle-panel px-4 py-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium text-slate-900">Registered office and contact people</p>
+              <p class="mt-1 text-sm text-slate-500">
+                <% if @missing_registered_office || @missing_contact_people %>
+                  <%= [("registered office missing" if @missing_registered_office), ("contact people missing" if @missing_contact_people)].compact.to_sentence.capitalize %>.
+                <% else %>
+                  Current statutory records are in place.
+                <% end %>
+              </p>
+            </div>
+            <%= status_badge((@missing_registered_office || @missing_contact_people) ? "Attention" : "Current", (@missing_registered_office || @missing_contact_people) ? :amber : :green) %>
+          </div>
+        </div>
+
+        <div class="subtle-panel px-4 py-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium text-slate-900">Due filings</p>
+              <p class="mt-1 text-sm text-slate-500">
+                <% if @due_regulatory_filings.any? %>
+                  <%= @due_regulatory_filings.first.filing_type.humanize %> is currently <%= @due_regulatory_filings.first.due_state.humanize.downcase %>.
+                <% else %>
+                  No filing records are inside the warning window right now.
+                <% end %>
+              </p>
+            </div>
+            <%= status_badge(@due_regulatory_filings.any? ? "Needs work" : "On track", @due_regulatory_filings.any? ? :amber : :green) %>
+          </div>
+        </div>
+
+        <div class="subtle-panel px-4 py-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium text-slate-900">Disputes and disclosures</p>
+              <p class="mt-1 text-sm text-slate-500"><%= pluralize(@open_disputes.size, "open dispute") %> · <%= pluralize(@active_interest_disclosure_count, "active disclosure") %></p>
+            </div>
+            <%= status_badge((@open_disputes.any? || @active_interest_disclosure_count.positive?) ? "Active" : "Clear", ( @open_disputes.any? || @active_interest_disclosure_count.positive?) ? :blue : :green) %>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row flex items-center justify-between">
+        <div>
+          <p class="table-title">Governance summary</p>
+          <p class="table-subtitle">Recent decisions, meetings, and actions without the noise.</p>
+        </div>
+        <%= link_to "New meeting", new_meeting_path, class: "btn-primary" %>
+      </div>
+      <div class="divide-y divide-slate-200">
+        <% if @recent_decisions.any? || @recent_governance_meetings.any? || @recent_action_items.any? %>
+          <% @recent_decisions.each do |decision| %>
+            <%= link_to decision, class: "block px-6 py-4 transition hover:bg-slate-50" do %>
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-slate-900"><%= decision.title %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= decision.source_label %> · <%= decision.group&.name || "Organisation-wide" %></p>
+                </div>
+                <%= status_badge decision.status.humanize, tone_for_status(decision.status) %>
+              </div>
+            <% end %>
+          <% end %>
+          <% @recent_governance_meetings.each do |meeting| %>
+            <%= link_to meeting, class: "block px-6 py-4 transition hover:bg-slate-50" do %>
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-slate-900"><%= meeting.title %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= meeting.held_on.to_fs(:long) %> · <%= meeting.group&.name || "Organisation-wide" %></p>
+                </div>
+                <%= status_badge meeting.quorum_label, meeting.quorum_met? ? :green : :amber %>
+              </div>
+            <% end %>
+          <% end %>
+          <% @recent_action_items.each do |action_item| %>
+            <%= link_to action_item, class: "block px-6 py-4 transition hover:bg-slate-50" do %>
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-slate-900"><%= action_item.title %></p>
+                  <p class="mt-1 text-sm text-slate-500"><%= action_item.owner.name %> · <%= action_item.group&.name || "Organisation-wide" %></p>
+                </div>
+                <%= status_badge action_item.status_badge, action_item.overdue? ? :red : tone_for_status(action_item.status) %>
+              </div>
+            <% end %>
+          <% end %>
+        <% else %>
+          <div class="p-6">
+            <%= render "shared/empty_state",
+              eyebrow: "Governance",
+              title: "No governance activity yet",
+              description: "Record the next meeting, decision, or action and it will appear here in order." %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row flex items-center justify-between">
+        <div>
+          <p class="table-title">Update history</p>
+          <p class="table-subtitle">Keep members from going quiet for too long.</p>
+        </div>
+        <%= link_to "Updates", updates_path, class: "btn-secondary" %>
+      </div>
+      <div class="p-4">
+        <div class="subtle-panel px-4 py-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium text-slate-900"><%= @stale_updates ? "No recent email update" : "Email updates are current" %></p>
+              <p class="mt-1 text-sm text-slate-500">
+                <% if @last_sent_update %>
+                  Last sent on <%= @last_sent_update.published_at.to_date.to_fs(:long) %>.
+                <% else %>
+                  No published email update has been sent yet.
+                <% end %>
+              </p>
+              <p class="mt-2 text-sm text-slate-500">Warning threshold: <%= pluralize(settings_resolver.update_warning_threshold_days, "day") %>.</p>
+            </div>
+            <%= status_badge(@stale_updates ? "Attention" : "Healthy", @stale_updates ? :amber : :green) %>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

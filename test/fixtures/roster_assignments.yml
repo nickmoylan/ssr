@@ -1,0 +1,8 @@
+chair_duty_coordinator:
+  operational_event: sunday_running_day
+  operational_role_definition: duty_coordinator
+  member: chair
+  status: accepted
+  assigned_at: <%= 2.days.ago %>
+  responded_at: <%= 1.day.ago %>
+  note: Confirmed coordinator for the day.

@@ -1,0 +1,32 @@
+<% page_title "Respond to information request" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Governance",
+  title: "Respond to information request",
+  description: "Keep the reply or denial inside the governance record so the organisation can show what happened later.",
+  actions: link_to("Back to request", information_request_path(@information_request), class: "btn-secondary") %>
+
+<%= render "shared/form_errors", record: @information_request %>
+
+<%= form_with model: @information_request, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Response</h2>
+      <p class="mt-1 text-sm text-slate-500">Respond, deny, or keep the request open if more work is still needed.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div>
+        <%= form.label :status, class: "label" %>
+        <%= form.select :status, InformationRequest::STATUSES.map { |status| [ status.humanize, status ] }, {}, class: form_field_classes %>
+      </div>
+      <div>
+        <%= form.label :response, class: "label" %>
+        <%= form.text_area :response, rows: 8, class: form_field_classes %>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", information_request_path(@information_request), class: "btn-secondary" %>
+      <%= form.submit "Save response", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

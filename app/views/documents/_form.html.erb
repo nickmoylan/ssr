@@ -1,0 +1,59 @@
+<%= render "shared/form_errors", record: document %>
+
+<%= form_with model: document, class: "section-card" do |form| %>
+  <div class="form-section-header">
+    <h2 class="text-base font-semibold text-slate-900">Document details</h2>
+    <p class="mt-1 text-sm text-slate-500">Keep the metadata clear so the central register stays searchable and useful.</p>
+  </div>
+  <div class="form-section-body space-y-5">
+    <div class="grid gap-5 md:grid-cols-2">
+      <div class="md:col-span-2">
+        <%= form.label :title, class: "label" %>
+        <%= form.text_field :title, class: form_field_classes, placeholder: "AGM agenda, station briefing, policy update, or similar" %>
+      </div>
+      <div>
+        <%= form.label :document_type_id, "Document type", class: "label" %>
+        <%= form.select :document_type_id, options_from_collection_for_select(@document_types, :id, :name, document.document_type_id), {}, class: form_field_classes %>
+      </div>
+      <div>
+        <%= form.label :document_category_id, "Category", class: "label" %>
+        <%= form.select :document_category_id, options_from_collection_for_select(@document_categories, :id, :name, document.document_category_id), {}, class: form_field_classes %>
+      </div>
+      <div>
+        <%= form.label :visibility, class: "label" %>
+        <%= form.select :visibility, options_for_select(document_visibility_options, document.visibility), {}, class: form_field_classes %>
+      </div>
+      <div>
+        <%= label_tag "document_version_notes", (document.persisted? ? "Version notes" : "Upload notes"), class: "label" %>
+        <%= text_field_tag "document_version[notes]", nil, class: form_field_classes, placeholder: "What changed in this upload?" %>
+      </div>
+      <div class="md:col-span-2">
+        <%= form.label :description, class: "label" %>
+        <%= form.text_area :description, rows: 5, class: form_field_classes, placeholder: "What this document is for and how it should be used." %>
+      </div>
+      <% unless document.persisted? %>
+        <div class="md:col-span-2">
+          <%= label_tag "document_version_file", "File", class: "label" %>
+          <label class="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center transition hover:border-blue-300 hover:bg-blue-50/40">
+            <span class="text-sm font-semibold text-slate-900">Choose a file to upload</span>
+            <span class="mt-2 text-sm text-slate-500">PDF, DOCX, TXT, or Markdown files are supported.</span>
+            <%= file_field_tag "document_version[file]", class: "mt-4 block text-sm text-slate-500 file:me-4 file:rounded-lg file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-slate-800" %>
+          </label>
+        </div>
+      <% end %>
+    </div>
+
+    <% if link_context.present? %>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Link on save</p>
+        <p class="mt-2 text-sm text-slate-600">This upload will be linked to <span class="font-semibold text-slate-900"><%= document_linkable_label(link_context) %></span> as a <span class="font-semibold text-slate-900"><%= (params[:relationship_type].presence || "reference").humanize.downcase %></span>.</p>
+        <%= hidden_field_tag :linkable_type, link_context.class.name %>
+        <%= hidden_field_tag :linkable_id, link_context.id %>
+        <%= hidden_field_tag :relationship_type, params[:relationship_type].presence || "reference" %>
+      </div>
+    <% end %>
+  </div>
+  <div class="form-section-footer">
+    <%= form.submit(document.persisted? ? "Save document" : "Upload document", class: "btn-primary") %>
+  </div>
+<% end %>

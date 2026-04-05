@@ -1,0 +1,29 @@
+governance:
+  organization: harbour
+  name: Governance
+  code: governance
+  kind: committee
+  subcommittee: false
+  sort_order: 10
+  description: Committee and officer work.
+  active: true
+
+events:
+  organization: harbour
+  name: Events
+  code: events
+  kind: operations
+  subcommittee: false
+  sort_order: 20
+  description: Event planning and delivery.
+  active: true
+
+fundraising_subcommittee:
+  organization: harbour
+  name: Fundraising Subcommittee
+  code: fundraising_subcommittee
+  kind: governance
+  subcommittee: true
+  sort_order: 30
+  description: Smaller group that prepares fundraising recommendations.
+  active: true

@@ -1,0 +1,38 @@
+<section class="app-card">
+  <div class="table-meta-row">
+    <p class="table-title">Suggested actions</p>
+    <p class="table-subtitle">Choose owners and due dates before confirming the action items.</p>
+  </div>
+  <div class="p-5">
+    <%= form_with model: ai_run, class: "space-y-5" do %>
+      <% Array(ai_run.output_payload["actions"]).each_with_index do |action, index| %>
+        <% due_on = Date.current + action.fetch("due_in_days", 7).to_i.days %>
+        <div class="subtle-panel px-4 py-4">
+          <div class="grid gap-4">
+            <div>
+              <%= label_tag "ai_run_actions_#{index}_title", "Title", class: "label" %>
+              <%= text_field_tag "ai_run[actions][#{index}][title]", action["title"], class: form_field_classes %>
+            </div>
+            <div>
+              <%= label_tag "ai_run_actions_#{index}_details", "Details", class: "label" %>
+              <%= text_area_tag "ai_run[actions][#{index}][details]", action["details"], rows: 4, class: form_field_classes %>
+            </div>
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <%= label_tag "ai_run_actions_#{index}_owner_id", "Owner", class: "label" %>
+                <%= select_tag "ai_run[actions][#{index}][owner_id]", options_from_collection_for_select(@members, :id, :name), class: form_field_classes %>
+              </div>
+              <div>
+                <%= label_tag "ai_run_actions_#{index}_due_on", "Due on", class: "label" %>
+                <%= date_field_tag "ai_run[actions][#{index}][due_on]", due_on, class: form_field_classes %>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% end %>
+      <div class="flex justify-end">
+        <%= submit_tag "Create action items", class: "btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</section>

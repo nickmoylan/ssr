@@ -1,0 +1,90 @@
+<%= settings_shell(
+  active_tab: :jobs,
+  title: "Job detail",
+  description: "Review the execution state, timestamps, and any failure detail for this background job.",
+  icon: :briefcase,
+  actions: link_to("Back to jobs", settings_jobs_path, class: "btn-secondary")
+) do %>
+  <div class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Job summary</h2>
+        <p class="mt-1 text-sm text-slate-500">Core details from the real Solid Queue record.</p>
+      </div>
+      <div class="form-section-body">
+        <dl class="detail-list">
+          <div class="detail-row">
+            <dt class="detail-label">Job class</dt>
+            <dd class="detail-value"><%= @job.class_name %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Queue</dt>
+            <dd class="detail-value"><%= @job.queue_name %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Status</dt>
+            <dd class="detail-value"><%= @job_status.humanize %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Priority</dt>
+            <dd class="detail-value"><%= @job.priority %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Created</dt>
+            <dd class="detail-value"><%= l(@job.created_at, format: :long) %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Scheduled</dt>
+            <dd class="detail-value"><%= @job.scheduled_at ? l(@job.scheduled_at, format: :long) : "Not scheduled" %></dd>
+          </div>
+          <div class="detail-row">
+            <dt class="detail-label">Finished</dt>
+            <dd class="detail-value"><%= @job.finished_at ? l(@job.finished_at, format: :long) : "Not finished" %></dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="space-y-6">
+      <section class="section-card">
+        <div class="form-section-header">
+          <h2 class="text-base font-semibold text-slate-900">Execution state</h2>
+          <p class="mt-1 text-sm text-slate-500">Supporting records that explain where the job currently sits.</p>
+        </div>
+        <div class="form-section-body">
+          <dl class="detail-list">
+            <div class="detail-row">
+              <dt class="detail-label">Claimed execution</dt>
+              <dd class="detail-value"><%= @claimed_execution ? "Process #{@claimed_execution.process_id || 'unknown'}" : "Not claimed" %></dd>
+            </div>
+            <div class="detail-row">
+              <dt class="detail-label">Scheduled execution</dt>
+              <dd class="detail-value"><%= @scheduled_execution ? l(@scheduled_execution.scheduled_at, format: :long) : "Not scheduled" %></dd>
+            </div>
+            <div class="detail-row">
+              <dt class="detail-label">Ready execution</dt>
+              <dd class="detail-value"><%= @ready_execution ? "Ready to run" : "Not in ready queue" %></dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="section-card">
+        <div class="form-section-header">
+          <h2 class="text-base font-semibold text-slate-900">Arguments and failure detail</h2>
+          <p class="mt-1 text-sm text-slate-500">Use this when the summary is not enough.</p>
+        </div>
+        <div class="form-section-body space-y-5">
+          <div>
+            <p class="detail-label">Arguments</p>
+            <pre class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-6 text-slate-700"><%= @job.arguments.presence || "No arguments recorded." %></pre>
+          </div>
+          <div>
+            <p class="detail-label">Failure message</p>
+            <pre class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-6 text-slate-700"><%= @failed_execution&.error.presence || "No failure recorded." %></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+<% end %>

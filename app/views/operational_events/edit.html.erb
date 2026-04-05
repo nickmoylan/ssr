@@ -1,0 +1,9 @@
+<% page_title "Edit roster event" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Roster",
+  title: "Edit event",
+  description: "Keep the dates, scope, and roster status current so notifications and gap checks stay trustworthy.",
+  icon: :calendar_check %>
+
+<%= render "form", operational_event: @operational_event %>

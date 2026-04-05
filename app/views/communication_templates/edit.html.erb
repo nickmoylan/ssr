@@ -1,0 +1,9 @@
+<% page_title "Edit Template" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Communications",
+  title: "Edit template",
+  description: "Refine the default subject and body without affecting the rest of the app.",
+  icon: :document %>
+
+<%= render "form", communication_template: @communication_template %>

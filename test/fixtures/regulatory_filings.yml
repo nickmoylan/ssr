@@ -1,0 +1,19 @@
+charities_return_2026:
+  organization: harbour
+  filing_type: charities_return
+  period_start: 2025-04-01
+  period_end: 2026-03-31
+  due_on: <%= Date.current + 10.days %>
+  status: due
+  reference_number: CH-2026-001
+  notes: Annual charities return for the current reporting year.
+
+societies_return_2026:
+  organization: harbour
+  filing_type: incorporated_societies_return
+  period_start: 2025-04-01
+  period_end: 2026-03-31
+  due_on: <%= Date.current - 5.days %>
+  status: overdue
+  reference_number: IS-2026-001
+  notes: Incorporated societies return still awaiting submission.

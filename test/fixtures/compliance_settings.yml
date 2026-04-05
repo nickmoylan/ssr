@@ -1,0 +1,10 @@
+harbour:
+  organization: harbour
+  governance_review_cycle_months: 12
+  warning_threshold_days: 30
+  filing_warning_threshold_days: 21
+  default_reminder_window_days: 14
+  dispute_step_warning_days: 7
+  officer_compliance_warning_days: 14
+  incorporated_societies_pack_enabled: true
+  charities_pack_enabled: true

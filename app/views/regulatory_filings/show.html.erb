@@ -1,0 +1,127 @@
+<% page_title @regulatory_filing.filing_type.humanize %>
+
+<% filing_actions = capture do %>
+  <%= link_to "Edit filing", edit_regulatory_filing_path(@regulatory_filing), class: "btn-secondary" %>
+  <%= button_to "Queue reminder", send_reminder_regulatory_filing_path(@regulatory_filing), method: :post, class: "btn-primary" %>
+<% end %>
+
+<%= render "shared/page_header",
+  eyebrow: "Compliance",
+  title: @regulatory_filing.filing_type.humanize,
+  description: @regulatory_filing.notes.presence || "No filing notes recorded yet.",
+  icon: :file_stack,
+  actions: filing_actions %>
+
+<div class="space-y-6">
+  <section class="app-card p-6">
+    <div class="grid gap-4 md:grid-cols-4">
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Status</p>
+        <div class="mt-3 flex items-center gap-3">
+          <p class="text-base font-semibold text-slate-900"><%= @regulatory_filing.due_state.humanize %></p>
+          <%= status_badge @regulatory_filing.due_state.humanize, tone_for_status(@regulatory_filing.due_state) %>
+        </div>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Period</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= l(@regulatory_filing.period_start, format: :long) %></p>
+        <p class="mt-1 text-sm text-slate-500">to <%= l(@regulatory_filing.period_end, format: :long) %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Due date</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= l(@regulatory_filing.due_on, format: :long) %></p>
+        <p class="mt-1 text-sm text-slate-500"><%= @regulatory_filing.submitted_on ? "Submitted #{l(@regulatory_filing.submitted_on, format: :long)}" : "Not submitted yet" %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Reference</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @regulatory_filing.reference_number.presence || "No reference yet" %></p>
+        <p class="mt-1 text-sm text-slate-500">Reminder queued <%= @regulatory_filing.last_reminder_sent_at ? l(@regulatory_filing.last_reminder_sent_at.to_date, format: :long) : "Never" %></p>
+      </div>
+    </div>
+  </section>
+
+  <%= render "shared/documents_panel",
+    linkable: @regulatory_filing,
+    can_manage: current_member.can_manage_governance?,
+    default_relationship: "evidence" %>
+
+  <div class="grid gap-6 xl:grid-cols-2">
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Financial statements</p>
+        <p class="table-subtitle">Track preparation, review, and the linked statement document.</p>
+      </div>
+      <div class="p-5">
+        <%= form_with model: [ @regulatory_filing, @financial_statement_record ], class: "grid gap-4 lg:grid-cols-2" do |form| %>
+          <div>
+            <%= form.label :status, class: "label" %>
+            <%= form.select :status, options_for_select(FinancialStatementRecord::STATUSES.map { |status| [ status.humanize, status ] }, @financial_statement_record.status), {}, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :attached_document_id, "Attached document", class: "label" %>
+            <%= form.select :attached_document_id, options_from_collection_for_select(current_organization.documents.preloaded.latest, :id, :title, @financial_statement_record.attached_document_id), { include_blank: "Choose a document" }, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :prepared_on, class: "label" %>
+            <%= form.date_field :prepared_on, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :reviewed_on, class: "label" %>
+            <%= form.date_field :reviewed_on, class: form_field_classes %>
+          </div>
+          <div class="lg:col-span-2">
+            <%= form.label :notes, class: "label" %>
+            <%= form.text_area :notes, rows: 3, class: form_field_classes %>
+          </div>
+          <div class="lg:col-span-2 flex justify-between">
+            <% if @regulatory_filing.financial_statement_record.present? %>
+              <%= link_to "Open statement detail", regulatory_filing_financial_statement_record_path(@regulatory_filing), class: "btn-secondary" %>
+            <% else %>
+              <span></span>
+            <% end %>
+            <%= form.submit(@regulatory_filing.financial_statement_record.present? ? "Update statements" : "Create statements record", class: "btn-primary") %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Annual return</p>
+        <p class="table-subtitle">Track the return itself, its due date, and the attached supporting document.</p>
+      </div>
+      <div class="p-5">
+        <%= form_with model: [ @regulatory_filing, @annual_return_record ], class: "grid gap-4 lg:grid-cols-2" do |form| %>
+          <div>
+            <%= form.label :status, class: "label" %>
+            <%= form.select :status, options_for_select(AnnualReturnRecord::STATUSES.map { |status| [ status.humanize, status ] }, @annual_return_record.status), {}, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :attached_document_id, "Attached document", class: "label" %>
+            <%= form.select :attached_document_id, options_from_collection_for_select(current_organization.documents.preloaded.latest, :id, :title, @annual_return_record.attached_document_id), { include_blank: "Choose a document" }, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :due_on, class: "label" %>
+            <%= form.date_field :due_on, class: form_field_classes %>
+          </div>
+          <div>
+            <%= form.label :submitted_on, class: "label" %>
+            <%= form.date_field :submitted_on, class: form_field_classes %>
+          </div>
+          <div class="lg:col-span-2">
+            <%= form.label :notes, class: "label" %>
+            <%= form.text_area :notes, rows: 3, class: form_field_classes %>
+          </div>
+          <div class="lg:col-span-2 flex justify-between">
+            <% if @regulatory_filing.annual_return_record.present? %>
+              <%= link_to "Open return detail", regulatory_filing_annual_return_record_path(@regulatory_filing), class: "btn-secondary" %>
+            <% else %>
+              <span></span>
+            <% end %>
+            <%= form.submit(@regulatory_filing.annual_return_record.present? ? "Update annual return" : "Create annual return record", class: "btn-primary") %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  </div>
+</div>

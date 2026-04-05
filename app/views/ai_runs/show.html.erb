@@ -1,0 +1,32 @@
+<% page_title ai_assistant_label(@ai_run.assistant_name) %>
+
+<%= render "shared/page_header",
+  eyebrow: "AI review",
+  title: ai_assistant_label(@ai_run.assistant_name),
+  description: "Review and edit the output before anything is saved to the system.",
+  icon: :sparkles %>
+
+<div class="space-y-6">
+  <div class="inline-note border-blue-200 bg-blue-50 text-blue-800">
+    AI assist is review-only. Nothing is saved until you confirm the edited result on this page.
+  </div>
+
+  <section class="app-card p-5">
+    <div class="grid gap-4 md:grid-cols-3">
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Context</p>
+        <p class="mt-3 text-sm font-semibold text-slate-900"><%= @ai_run.context_type %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Requested by</p>
+        <p class="mt-3 text-sm font-semibold text-slate-900"><%= @ai_run.user.name %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Created</p>
+        <p class="mt-3 text-sm font-semibold text-slate-900"><%= l(@ai_run.created_at, format: :long) %></p>
+      </div>
+    </div>
+  </section>
+
+  <%= render @ai_run.assistant_name, ai_run: @ai_run %>
+</div>

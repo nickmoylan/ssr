@@ -1,0 +1,10 @@
+Kia ora <%= @member.first_name %>,
+
+This is a reminder to respond to the roster request for <%= @event.title %>.
+
+Please update your availability so the team can close the remaining gaps.
+
+Respond here: <%= operational_event_url(@event) %>
+
+Ngā mihi,
+<%= @organization_display_name %>

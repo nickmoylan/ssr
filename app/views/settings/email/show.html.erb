@@ -1,0 +1,73 @@
+<%= settings_shell(
+  active_tab: :email,
+  title: "Email setup",
+  description: "See the real mail configuration state, the sender values currently in use, and run a live test through the job queue.",
+  icon: :mail
+) do %>
+  <div class="grid gap-4 md:grid-cols-3">
+    <section class="metric-card-soft">
+      <p class="metric-label">Configuration state</p>
+      <div class="mt-3"><%= status_badge(email_delivery_configured? ? "Configured" : "Not configured", email_delivery_configured? ? :green : :amber) %></div>
+      <p class="mt-2 text-sm text-slate-500"><%= ApplicationMailer.delivery_environment_summary %></p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Sender in use</p>
+      <p class="mt-3 text-base font-semibold text-slate-900"><%= settings_resolver.from_address || "Sender email missing" %></p>
+      <p class="mt-2 text-sm text-slate-500">Reply-to: <%= settings_resolver.reply_to_email || "Not set" %></p>
+    </section>
+    <section class="metric-card-soft">
+      <p class="metric-label">Last test</p>
+      <div class="mt-3"><%= status_badge(@email_setting.last_test_status.humanize, tone_for_status(@email_setting.last_test_status)) %></div>
+      <p class="mt-2 text-sm text-slate-500"><%= @email_setting.last_test_message.presence || "No test has run yet." %></p>
+    </section>
+  </div>
+
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Current mail setup</h2>
+      <p class="mt-1 text-sm text-slate-500">This screen shows what the product will really use. Nothing here pretends mail is working when it is not.</p>
+    </div>
+    <div class="form-section-body">
+      <dl class="detail-list">
+        <div class="detail-row">
+          <dt class="detail-label">Delivery method</dt>
+          <dd class="detail-value"><%= ApplicationMailer.delivery_channel_label %></dd>
+        </div>
+        <div class="detail-row">
+          <dt class="detail-label">Sender name</dt>
+          <dd class="detail-value"><%= @communication_setting.default_sender_name.presence || "Not set" %></dd>
+        </div>
+        <div class="detail-row">
+          <dt class="detail-label">Sender email</dt>
+          <dd class="detail-value"><%= @communication_setting.default_sender_email.presence || "Not set" %></dd>
+        </div>
+        <div class="detail-row">
+          <dt class="detail-label">Reply-to</dt>
+          <dd class="detail-value"><%= @communication_setting.default_reply_to_email.presence || "Not set" %></dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Send a live test email</h2>
+      <p class="mt-1 text-sm text-slate-500">This enqueues a real job and uses the same sender identity as update publishing.</p>
+    </div>
+    <%= form_with url: test_delivery_settings_email_path, class: "form-section-body space-y-5" do |form| %>
+      <div class="max-w-xl">
+        <%= form.label :recipient_email, "Send the test to", class: "label" %>
+        <%= form.email_field :recipient_email, value: @email_setting.last_test_recipient_email.presence || current_member.email, class: form_field_classes, required: true %>
+        <p class="hint">If the queue worker is running, refresh this page after a moment to see the recorded result.</p>
+      </div>
+      <% unless email_delivery_configured? %>
+        <div class="inline-note text-amber-700">
+          Email is not fully configured yet. Add the sender defaults in Communications and a working delivery method before sending a test.
+        </div>
+      <% end %>
+      <div class="form-section-footer !border-t-0 !bg-white !px-0 !pb-0">
+        <%= form.submit "Queue test email", class: "btn-primary", disabled: !email_delivery_configured? %>
+      </div>
+    <% end %>
+  </section>
+<% end %>

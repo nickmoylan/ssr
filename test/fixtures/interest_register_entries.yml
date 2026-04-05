@@ -1,0 +1,7 @@
+chair_supplier_decision:
+  organization: harbour
+  interest_disclosure: chair_supplier_interest
+  related: agm_timeline (Decision)
+  action_taken: Declared interest and left the room for the procurement discussion.
+  recusal_required: true
+  recusal_recorded: true

@@ -1,0 +1,8 @@
+<%= settings_shell(
+  active_tab: :groups,
+  title: "Edit group",
+  description: "Changes here flow straight through to member assignment and the group update audience.",
+  icon: :folders
+) do %>
+  <%= render "form", group: @group %>
+<% end %>

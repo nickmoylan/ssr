@@ -1,0 +1,40 @@
+<%= render "shared/form_errors", record: operational_role_definition %>
+
+<%= form_with model: [ :settings, operational_role_definition ], class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900"><%= operational_role_definition.persisted? ? "Edit roster role" : "Add roster role" %></h2>
+      <p class="mt-1 text-sm text-slate-500">Keep role names practical and recognisable so the roster can be built quickly on real event days.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :name, class: "label" %>
+          <%= form.text_field :name, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :code, class: "label" %>
+          <%= form.text_field :code, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :sort_order, class: "label" %>
+          <%= form.number_field :sort_order, class: form_field_classes %>
+        </div>
+        <div class="flex items-center pt-8">
+          <label class="inline-flex items-center gap-3 text-sm text-slate-700">
+            <%= form.check_box :active, class: "size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+            Active and available on events
+          </label>
+        </div>
+      </div>
+      <div>
+        <%= form.label :description, class: "label" %>
+        <%= form.text_area :description, rows: 4, class: form_field_classes %>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= link_to "Cancel", settings_operational_role_definitions_path, class: "btn-secondary" %>
+      <%= form.submit operational_role_definition.persisted? ? "Save roster role" : "Create roster role", class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>

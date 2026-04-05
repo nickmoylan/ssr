@@ -1,0 +1,35 @@
+chair_appointment:
+  organization: harbour
+  role_definition: chair_role
+  member: chair
+  appointed_on: 2026-01-01
+  term_started_on: 2026-01-01
+  qualification_certified_on: 2026-01-03
+  disqualification_checked_on: 2026-01-03
+  status: active
+  qualification_status: eligible
+  notes: Current chair
+
+secretary_appointment:
+  organization: harbour
+  role_definition: secretary_role
+  member: secretary
+  appointed_on: 2026-01-01
+  term_started_on: 2026-01-01
+  consent_on: 2026-01-02
+  qualification_certified_on: 2026-01-03
+  disqualification_checked_on: 2026-01-03
+  status: active
+  qualification_status: eligible
+  notes: Current secretary
+
+treasurer_appointment:
+  organization: harbour
+  role_definition: treasurer_role
+  member: treasurer
+  appointed_on: 2026-01-05
+  term_started_on: 2026-01-05
+  consent_on: 2026-01-05
+  status: active
+  qualification_status: needs_review
+  notes: Treasurer appointment still waiting on full qualification confirmation.

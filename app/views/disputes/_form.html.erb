@@ -1,0 +1,45 @@
+<%= render "shared/form_errors", record: dispute %>
+
+<%= form_with model: dispute, class: "space-y-6" do |form| %>
+  <section class="section-card">
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Dispute record</h2>
+      <p class="mt-1 text-sm text-slate-500">Keep the dispute summary, status, and source record visible in one place.</p>
+    </div>
+    <div class="form-section-body space-y-5">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div class="md:col-span-2">
+          <%= form.label :title, class: "label" %>
+          <%= form.text_field :title, class: form_field_classes, required: true %>
+        </div>
+        <div class="md:col-span-2">
+          <%= form.label :summary, class: "label" %>
+          <%= form.text_area :summary, rows: 5, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :status, class: "label" %>
+          <%= form.select :status, options_for_select(dispute_status_options, dispute.status), {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :opened_at, class: "label" %>
+          <%= form.datetime_local_field :opened_at, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :closed_at, class: "label" %>
+          <%= form.datetime_local_field :closed_at, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :source_type, "Linked source type", class: "label" %>
+          <%= form.select :source_type, options_for_select([ ["None", nil], ["Meeting", "Meeting"], ["Decision", "Decision"], ["Action item", "ActionItem"], ["Member", "Member"] ], dispute.source_type), {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :source_id, "Linked source ID", class: "label" %>
+          <%= form.number_field :source_id, class: form_field_classes, min: 1 %>
+        </div>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= form.submit class: "btn-primary" %>
+    </div>
+  </section>
+<% end %>
