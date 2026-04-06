@@ -1,8 +1,10 @@
 <% page_title @update.title %>
 
 <% header_actions = capture do %>
-  <%= link_to "Preview email", preview_update_path(@update), class: "btn-secondary" %>
-  <% if @update.update_deliveries.any? %>
+  <% if can_manage_communications? %>
+    <%= link_to "Preview email", preview_update_path(@update), class: "btn-secondary" %>
+  <% end %>
+  <% if can_manage_communications? && @update.update_deliveries.any? %>
     <%= link_to "View deliveries", update_update_deliveries_path(@update), class: "btn-secondary" %>
   <% end %>
   <% if current_member.can_manage_communications? && @update.draft? %>
@@ -99,38 +101,40 @@
       </div>
     </section>
 
-    <section class="section-card">
-      <div class="form-section-header">
-        <h2 class="text-base font-semibold text-slate-900">Recent deliveries</h2>
-        <p class="mt-1 text-sm text-slate-500">Use the delivery register for the full record.</p>
-      </div>
-      <% if @update.update_deliveries.any? %>
-        <div class="divide-y divide-slate-200">
-          <% @update.update_deliveries.latest.limit(5).each do |delivery| %>
-            <div class="px-6 py-4">
-              <div class="flex items-start justify-between gap-3">
-                <div>
-                  <p class="text-sm font-medium text-slate-900"><%= delivery.member.name %></p>
-                  <p class="mt-1 text-sm text-slate-500"><%= delivery.email %></p>
+    <% if can_manage_communications? %>
+      <section class="section-card">
+        <div class="form-section-header">
+          <h2 class="text-base font-semibold text-slate-900">Recent deliveries</h2>
+          <p class="mt-1 text-sm text-slate-500">Use the delivery register for the full record.</p>
+        </div>
+        <% if @update.update_deliveries.any? %>
+          <div class="divide-y divide-slate-200">
+            <% @update.update_deliveries.latest.limit(5).each do |delivery| %>
+              <div class="px-6 py-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-medium text-slate-900"><%= delivery.member.name %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= delivery.email %></p>
+                  </div>
+                  <%= status_badge delivery.status.humanize, tone_for_status(delivery.status) %>
                 </div>
-                <%= status_badge delivery.status.humanize, tone_for_status(delivery.status) %>
+                <% if delivery.error_message.present? %>
+                  <p class="mt-2 text-sm text-rose-600"><%= delivery.error_message %></p>
+                <% elsif delivery.sent_at.present? %>
+                  <p class="mt-2 text-sm text-slate-500">Sent <%= l(delivery.sent_at, format: :long) %></p>
+                <% end %>
               </div>
-              <% if delivery.error_message.present? %>
-                <p class="mt-2 text-sm text-rose-600"><%= delivery.error_message %></p>
-              <% elsif delivery.sent_at.present? %>
-                <p class="mt-2 text-sm text-slate-500">Sent <%= l(delivery.sent_at, format: :long) %></p>
-              <% end %>
-            </div>
-          <% end %>
-        </div>
-      <% else %>
-        <div class="p-6">
-          <%= render "shared/empty_state",
-            eyebrow: "Deliveries",
-            title: "No delivery records yet",
-            description: "Publish with email enabled to create a recipient-by-recipient delivery log." %>
-        </div>
-      <% end %>
-    </section>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="p-6">
+            <%= render "shared/empty_state",
+              eyebrow: "Deliveries",
+              title: "No delivery records yet",
+              description: "Publish with email enabled to create a recipient-by-recipient delivery log." %>
+          </div>
+        <% end %>
+      </section>
+    <% end %>
   </div>
 </div>

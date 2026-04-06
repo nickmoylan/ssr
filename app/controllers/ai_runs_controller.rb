@@ -1,6 +1,7 @@
 class AiRunsController < ApplicationController
-  before_action :require_people_management!
   before_action :set_ai_run, only: %i[show update]
+  before_action :authorize_ai_assistant_access_for_create!, only: :create
+  before_action :authorize_ai_run_access!, only: %i[show update]
 
   def create
     assistant_name = params[:assistant_name]
@@ -78,22 +79,19 @@ class AiRunsController < ApplicationController
     end
 
     def find_context(context_type, context_id)
-      case context_type
-      when "Meeting"
-        current_organization.meetings.find(context_id)
-      when "ConstitutionDocument"
-        current_organization.constitution_documents.find(context_id)
-      when "Organization"
-        current_organization.tap { raise ActiveRecord::RecordNotFound unless current_organization.id == context_id.to_i }
-      when "Document"
-        current_organization.documents.find(context_id)
-      when "InformationRequest"
-        current_organization.information_requests.find(context_id)
-      when "CaptureSession"
-        current_organization.capture_sessions.find(context_id)
-      else
-        raise ActiveRecord::RecordNotFound
-      end
+      AiRun.find_context!(organization: current_organization, context_type:, context_id:)
+    end
+
+    def authorize_ai_assistant_access_for_create!
+      return if can_use_ai_assistant?(params[:assistant_name])
+
+      redirect_back fallback_location: dashboard_path, alert: "You do not have permission for that."
+    end
+
+    def authorize_ai_run_access!
+      return if can_use_ai_assistant?(@ai_run.assistant_name)
+
+      redirect_back fallback_location: dashboard_path, alert: "You do not have permission for that."
     end
 
     def run_assistant(assistant_name, context)

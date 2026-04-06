@@ -1,0 +1,42 @@
+chair_membership:
+  user: chair_user
+  organization: harbour
+  member: chair
+  role: org_admin
+  active: true
+  invited_at: <%= 3.months.ago %>
+  accepted_at: <%= 3.months.ago %>
+
+secretary_membership:
+  user: secretary_user
+  organization: harbour
+  member: secretary
+  role: secretary
+  active: true
+  invited_at: <%= 3.months.ago %>
+  accepted_at: <%= 3.months.ago %>
+
+volunteer_membership:
+  user: volunteer_user
+  organization: harbour
+  member: volunteer
+  role: member
+  active: true
+  invited_at: <%= 3.months.ago %>
+  accepted_at: <%= 3.months.ago %>
+
+treasurer_membership:
+  user: treasurer_user
+  organization: harbour
+  member: treasurer
+  role: treasurer
+  active: false
+  invited_at: <%= 4.months.ago %>
+
+archived_membership:
+  user: archived_user
+  organization: harbour
+  member: archived
+  role: member
+  active: false
+  invited_at: <%= 6.months.ago %>

@@ -1,0 +1,29 @@
+chair_user:
+  email: chair@harbourvolunteers.org.nz
+  name: Mere Rangi
+  password_digest: <%= BCrypt::Password.create("password123") %>
+  active: true
+
+secretary_user:
+  email: secretary@harbourvolunteers.org.nz
+  name: Hana Paku
+  password_digest: <%= BCrypt::Password.create("password123") %>
+  active: true
+
+volunteer_user:
+  email: volunteer@harbourvolunteers.org.nz
+  name: Aria Cole
+  password_digest: <%= BCrypt::Password.create("password123") %>
+  active: true
+
+treasurer_user:
+  email: treasurer@harbourvolunteers.org.nz
+  name: Tom Whaea
+  password_digest: <%= BCrypt::Password.create("password123") %>
+  active: false
+
+archived_user:
+  email: archived@harbourvolunteers.org.nz
+  name: Kiri Stone
+  password_digest: <%= BCrypt::Password.create("password123") %>
+  active: false

@@ -26,6 +26,7 @@ class Decision < ApplicationRecord
   scope :to_date, ->(to) { to.present? ? where("proposed_on <= ?", to) : all }
 
   before_validation :default_status
+  before_validation :apply_active_rule_set_escalation
 
   def self.filtered(params)
     reverse_chronologically
@@ -84,7 +85,11 @@ class Decision < ApplicationRecord
   end
 
   def escalation_label
-    requires_general_meeting? ? "General meeting required" : "Committee decision"
+    return "Routine decision" unless requires_general_meeting?
+
+    organization.active_governance_rule_set
+      &.decision_escalation_rule_for(meeting_kind: meeting&.meeting_kind, group:)
+      &.title || "General meeting required"
   end
 
   def lifecycle_events
@@ -104,6 +109,13 @@ class Decision < ApplicationRecord
       self.status ||= "draft"
       self.proposed_on ||= Date.current
       self.group ||= meeting&.group
+    end
+
+    def apply_active_rule_set_escalation
+      rule_set = organization&.active_governance_rule_set
+      return if rule_set.blank?
+
+      self.requires_general_meeting = rule_set.decision_requires_general_meeting?(meeting_kind: meeting&.meeting_kind, group:)
     end
 
     def creator_belongs_to_same_organization

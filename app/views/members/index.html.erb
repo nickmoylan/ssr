@@ -5,7 +5,7 @@
   title: "Register",
   description: "Keep the live register current, assign membership classes, and make governance coverage visible from the same record.",
   icon: :users,
-  actions: link_to("Add member", new_member_path, class: "btn-primary") %>
+  actions: (link_to("Add member", new_member_path, class: "btn-primary") if can_create_member?) %>
 
 <% if @members.any? %>
   <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -99,5 +99,5 @@
     eyebrow: "Members",
     title: "Start the register with your first volunteer",
     description: "Create the people who make up the organisation, then layer membership, roles, and groups onto their profile.",
-    action: link_to("Add member", new_member_path, class: "btn-primary") %>
+    action: (link_to("Add member", new_member_path, class: "btn-primary") if can_create_member?) %>
 <% end %>

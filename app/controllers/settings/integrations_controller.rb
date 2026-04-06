@@ -37,6 +37,7 @@ module Settings
       end
 
       def load_foundation_state
+        @xero_configuration = Xero::Configuration.new
         @xero_connection = current_organization.xero_connections.active.latest.first
         @latest_finance_snapshot = current_organization.finance_snapshots.latest.first
         @finance_reference_count = current_organization.finance_references.count

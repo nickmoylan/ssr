@@ -1,4 +1,6 @@
 class Organization < ApplicationRecord
+  has_many :organization_memberships, dependent: :destroy
+  has_many :users, through: :organization_memberships
   has_many :members, dependent: :destroy
   has_many :membership_classes, dependent: :destroy
   has_many :memberships, dependent: :destroy
@@ -43,6 +45,8 @@ class Organization < ApplicationRecord
   has_many :xero_connections, dependent: :destroy
   has_many :finance_snapshots, dependent: :destroy
   has_many :finance_references, dependent: :destroy
+  has_many :governance_rule_sets, dependent: :destroy
+  has_many :governance_rules, through: :governance_rule_sets
   has_one :document_setting, dependent: :destroy
   has_many :document_types, dependent: :destroy
   has_many :document_categories, dependent: :destroy
@@ -63,8 +67,7 @@ class Organization < ApplicationRecord
   validates :name, :slug, :timezone, presence: true
   validates :slug, uniqueness: true
 
-  after_create_commit :ensure_default_operational_roles!
-  after_create_commit :ensure_default_document_configuration!
+  after_create_commit :ensure_default_workspace_setup!
 
   def missing_governance_roles
     settings_resolver.missing_governance_role_definitions
@@ -74,8 +77,27 @@ class Organization < ApplicationRecord
     updates.sent_by_email.order(published_at: :desc).first
   end
 
-  def current_constitution_document
+  def latest_constitution_document
     constitution_documents.reverse_chronologically.first
+  end
+
+  def active_constitution_document
+    active_governance_rule_set&.constitution_document
+  end
+
+  def pending_constitution_document
+    latest_document = latest_constitution_document
+    return if latest_document.blank? || latest_document == active_constitution_document
+
+    latest_document
+  end
+
+  def active_governance_rule_set
+    governance_rule_sets.active_only.latest.first
+  end
+
+  def latest_proposed_governance_rule_set
+    governance_rule_sets.where(active: false).latest.first
   end
 
   def current_registered_office_record
@@ -99,7 +121,8 @@ class Organization < ApplicationRecord
   end
 
   def governance_notification_recipients
-    recipients = members.active_committee.to_a
+    recipients = organization_memberships.active.accepted.includes(:member).select(&:governance_actor?).map(&:member).compact
+    recipients = members.active_committee.to_a if recipients.empty?
     recipients = members.active_officers.to_a if recipients.empty?
     recipients = members.active.alphabetically.limit(5).to_a if recipients.empty?
     recipients
@@ -118,11 +141,11 @@ class Organization < ApplicationRecord
   end
 
   private
-    def ensure_default_operational_roles!
+    def ensure_default_workspace_setup!
+      MembershipClass.ensure_defaults_for!(self)
+      RoleDefinition.ensure_defaults_for!(self)
+      Group.ensure_defaults_for!(self)
       OperationalRoleDefinition.ensure_defaults_for!(self)
-    end
-
-    def ensure_default_document_configuration!
       (document_setting || build_document_setting).save! unless document_setting&.persisted?
       DocumentType.ensure_defaults_for!(self)
       DocumentCategory.ensure_defaults_for!(self)

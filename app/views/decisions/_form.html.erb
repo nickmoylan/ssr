@@ -31,13 +31,15 @@
         <%= form.label :summary, class: "label" %>
         <%= form.text_area :summary, rows: 6, class: form_field_classes, required: true %>
       </div>
-      <label class="selection-card">
-        <%= form.check_box :requires_general_meeting, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
-        <span>
-          <span class="block font-medium text-slate-900">Escalate to a general meeting</span>
-          <span class="mt-1 block text-sm text-slate-500">Flag this decision when the committee or subcommittee should not finalise it alone.</span>
-        </span>
-      </label>
+      <% if settings_resolver.active_governance_rule_set.present? %>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
+          <p class="text-sm font-semibold text-slate-900">Escalation is rule-driven</p>
+          <p class="mt-1 text-sm text-slate-500">
+            The active governance rule set decides whether this decision must be escalated once you save it.
+            Decisions linked to subcommittee work are currently flagged for a general meeting automatically.
+          </p>
+        </div>
+      <% end %>
     </div>
   </section>
 

@@ -1,4 +1,5 @@
 class UpdateDeliveriesController < ApplicationController
+  before_action :require_communications_management!
   before_action :set_update
 
   def index

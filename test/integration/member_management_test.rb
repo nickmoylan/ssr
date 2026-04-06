@@ -1,6 +1,16 @@
 require "test_helper"
 
 class MemberManagementTest < ActionDispatch::IntegrationTest
+  test "volunteer can view a member profile without seeing management actions" do
+    sign_in_as members(:volunteer)
+
+    get member_path(members(:chair))
+
+    assert_response :success
+    refute_includes response.body, "Edit member"
+    refute_includes response.body, "Archive member"
+  end
+
   test "chair creates a member with groups and roles" do
     sign_in_as members(:chair)
 
@@ -13,8 +23,6 @@ class MemberManagementTest < ActionDispatch::IntegrationTest
           phone: "021 555 0111",
           status: "active",
           notes: "Joined through the beach cleanup drive.",
-          password: "password123",
-          password_confirmation: "password123",
           membership_class_id: membership_classes(:volunteer_member).id,
           group_ids: [ groups(:events).id.to_s ],
           role_definition_ids: [ role_definitions(:committee_role).id.to_s ],
@@ -40,8 +48,6 @@ class MemberManagementTest < ActionDispatch::IntegrationTest
           last_name: "Assignment",
           email: "broken@example.org.nz",
           status: "active",
-          password: "password123",
-          password_confirmation: "password123",
           role_definition_ids: [ "999999" ]
         }
       }

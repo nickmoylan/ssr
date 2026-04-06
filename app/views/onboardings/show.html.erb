@@ -1,0 +1,172 @@
+<% page_title "Onboarding" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Onboarding",
+  title: "Set up #{current_organization.name}",
+  description: "Confirm the core organisation details, upload the constitution, review proposed rules, and activate the first rule set.",
+  icon: :settings %>
+
+<div class="space-y-6">
+  <section class="app-card p-6">
+    <div class="grid gap-4 md:grid-cols-4">
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Organisation</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= current_organization.name %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Constitution state</p>
+        <p class="mt-3 text-base font-semibold text-slate-900">
+          <% if @pending_constitution_document.present? %>
+            Pending review
+          <% elsif @active_rule_set.present? %>
+            Active
+          <% elsif @latest_constitution_document.present? %>
+            Uploaded
+          <% else %>
+            Needed
+          <% end %>
+        </p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Proposed rules</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @proposed_rule_set ? pluralize(@proposed_rule_set.governance_rules.count, "rule") : "Not derived yet" %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Active rule set</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @active_rule_set ? @active_rule_set.version_label : "Awaiting confirmation" %></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="app-card p-6">
+    <div class="table-meta-row">
+      <p class="table-title">Core setup</p>
+      <p class="table-subtitle">New workspaces start with sensible defaults so members, roles, and governance records can be used immediately.</p>
+    </div>
+    <div class="grid gap-4 md:grid-cols-3">
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Membership classes</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= pluralize(@organization.membership_classes.count, "class") %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Role definitions</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= pluralize(@organization.role_definitions.count, "role") %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Groups</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= pluralize(@organization.groups.count, "group") %></p>
+      </div>
+    </div>
+  </section>
+
+  <%= render "shared/form_errors", record: @organization %>
+  <%= form_with model: @organization, url: onboarding_path, method: :patch do |form| %>
+    <section class="section-card">
+      <div class="form-section-header">
+        <h2 class="text-base font-semibold text-slate-900">Organisation profile</h2>
+        <p class="mt-1 text-sm text-slate-500">This keeps the workspace neutral and organisation-specific from the first screen.</p>
+      </div>
+      <div class="form-section-body grid gap-5 md:grid-cols-2">
+        <div>
+          <%= form.label :name, class: "label" %>
+          <%= form.text_field :name, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :legal_name, class: "label" %>
+          <%= form.text_field :legal_name, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :slug, class: "label" %>
+          <%= form.text_field :slug, class: form_field_classes, required: true %>
+        </div>
+        <div>
+          <%= form.label :timezone, class: "label" %>
+          <%= form.time_zone_select :timezone, nil, {}, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :primary_contact_email, class: "label" %>
+          <%= form.email_field :primary_contact_email, class: form_field_classes %>
+        </div>
+        <div>
+          <%= form.label :primary_contact_phone, class: "label" %>
+          <%= form.telephone_field :primary_contact_phone, class: form_field_classes %>
+        </div>
+      </div>
+      <div class="form-section-footer">
+        <%= form.submit "Save organisation details", class: "btn-secondary" %>
+      </div>
+    </section>
+  <% end %>
+
+  <%= render "shared/form_errors", record: @constitution_document %>
+  <%= form_with model: @constitution_document, class: "section-card" do |form| %>
+    <%= hidden_field_tag :context, "onboarding" %>
+    <div class="form-section-header">
+      <h2 class="text-base font-semibold text-slate-900">Upload constitution</h2>
+      <p class="mt-1 text-sm text-slate-500">Clause extraction and rule derivation happen from the latest upload, but the organisation keeps using the active constitution until you review and confirm the new rule set.</p>
+    </div>
+    <div class="form-section-body grid gap-5 md:grid-cols-2">
+      <div>
+        <%= form.label :version_label, class: "label" %>
+        <%= form.text_field :version_label, class: form_field_classes, required: true %>
+      </div>
+      <div>
+        <%= form.label :effective_on, class: "label" %>
+        <%= form.date_field :effective_on, class: form_field_classes, required: true %>
+      </div>
+      <div class="md:col-span-2">
+        <%= form.label :document, "Constitution file", class: "label" %>
+        <%= form.file_field :document, class: form_field_classes, required: true %>
+      </div>
+    </div>
+    <div class="form-section-footer">
+      <%= form.submit "Upload constitution and derive rules", class: "btn-primary" %>
+    </div>
+  <% end %>
+
+  <section class="app-card">
+    <div class="table-meta-row flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p class="table-title">Rule review</p>
+        <p class="table-subtitle">Only a confirmed rule set becomes active. Proposed rules stay inert until you review them.</p>
+      </div>
+      <% if @proposed_rule_set %>
+        <%= link_to "Review proposed rule set", governance_rule_set_path(@proposed_rule_set), class: "btn-primary" %>
+      <% elsif @active_rule_set %>
+        <%= link_to "Open dashboard", dashboard_path, class: "btn-primary" %>
+      <% end %>
+    </div>
+
+    <div class="divide-y divide-slate-200">
+      <div class="px-5 py-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Active constitution</p>
+            <p class="mt-1 text-sm text-slate-500"><%= @active_rule_set ? @active_rule_set.constitution_document.version_label : "No constitution is active yet" %></p>
+          </div>
+          <%= status_badge(@active_rule_set ? "Active" : "Needed", @active_rule_set ? :green : :amber) %>
+        </div>
+      </div>
+      <% if @pending_constitution_document.present? %>
+        <div class="px-5 py-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-slate-900">Pending upload</p>
+              <p class="mt-1 text-sm text-slate-500"><%= @pending_constitution_document.version_label %> is waiting for rule review before it replaces the active constitution.</p>
+            </div>
+            <%= status_badge "Review needed", :amber %>
+          </div>
+        </div>
+      <% end %>
+      <div class="px-5 py-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Rule set confirmed</p>
+            <p class="mt-1 text-sm text-slate-500"><%= @active_rule_set ? @active_rule_set.version_label : "Confirm the proposed rules before the organisation starts using governance workflows." %></p>
+          </div>
+          <%= status_badge(@active_rule_set ? "Active" : "Awaiting review", @active_rule_set ? :green : :amber) %>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

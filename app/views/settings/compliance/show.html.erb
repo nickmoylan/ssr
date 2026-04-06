@@ -1,7 +1,7 @@
 <%= settings_shell(
   active_tab: :compliance,
   title: "Compliance defaults",
-  description: "Set the review timing and baseline compliance packs the organisation wants to track.",
+  description: "Set warning thresholds and derivation defaults for compliance and constitution-driven governance.",
   icon: :scale
 ) do %>
   <section class="app-card">
@@ -11,18 +11,30 @@
     </div>
     <div class="grid gap-4 p-4 md:grid-cols-3">
       <div class="inline-note">
-        <p class="font-medium text-slate-900">Current constitution</p>
-        <p class="mt-1 text-slate-500"><%= @current_constitution_document ? @current_constitution_document.version_label : "No constitution uploaded yet." %></p>
+        <p class="font-medium text-slate-900">Active constitution</p>
+        <p class="mt-1 text-slate-500"><%= @active_constitution_document ? @active_constitution_document.version_label : "No constitution is active yet." %></p>
       </div>
       <div class="inline-note">
         <p class="font-medium text-slate-900">Enabled frameworks</p>
         <p class="mt-1 text-slate-500"><%= pluralize(@frameworks.count, "framework") %> active from settings.</p>
       </div>
       <div class="inline-note">
+        <p class="font-medium text-slate-900">Active governance rules</p>
+        <p class="mt-1 text-slate-500"><%= current_organization.active_governance_rule_set ? current_organization.active_governance_rule_set.version_label : "No active rule set confirmed yet." %></p>
+      </div>
+      <div class="inline-note">
         <p class="font-medium text-slate-900">Live gaps</p>
         <p class="mt-1 text-slate-500"><%= pluralize(@gap_count, "gap") %> currently showing in the compliance matrix.</p>
       </div>
     </div>
+    <% if @pending_constitution_document.present? %>
+      <div class="border-t border-slate-200 px-5 py-4">
+        <div class="inline-note">
+          <p class="font-medium text-slate-900">Pending constitution review</p>
+          <p class="mt-1 text-slate-500"><%= @pending_constitution_document.version_label %> has been uploaded and is waiting for rule review before it becomes active.</p>
+        </div>
+      </div>
+    <% end %>
     <div class="border-t border-slate-200 px-5 py-4">
       <div class="inline-note">
         <p class="font-medium text-slate-900">Governance review timing</p>
@@ -49,8 +61,8 @@
   <%= form_with model: @compliance_setting, url: settings_compliance_path, method: :patch do |form| %>
     <section class="section-card">
       <div class="form-section-header">
-        <h2 class="text-base font-semibold text-slate-900">Review timing</h2>
-        <p class="mt-1 text-sm text-slate-500">Keep the default governance review timing visible and consistent.</p>
+        <h2 class="text-base font-semibold text-slate-900">Warning thresholds and derivation defaults</h2>
+        <p class="mt-1 text-sm text-slate-500">These settings drive reminders and provide fallback defaults when a new constitution is first derived into proposed governance rules.</p>
       </div>
       <div class="form-section-body space-y-5">
         <div class="grid gap-5 md:grid-cols-2">

@@ -20,11 +20,30 @@ class AiRun < ApplicationRecord
   scope :latest, -> { order(created_at: :desc) }
 
   def context_record
-    context_type.constantize.find(context_id)
+    self.class.find_context!(organization:, context_type:, context_id:)
   end
 
   def accept!
     update!(accepted: true, accepted_at: Time.current)
+  end
+
+  def self.find_context!(organization:, context_type:, context_id:)
+    case context_type
+    when "Meeting"
+      organization.meetings.find(context_id)
+    when "ConstitutionDocument"
+      organization.constitution_documents.find(context_id)
+    when "Organization"
+      organization.tap { raise ActiveRecord::RecordNotFound unless organization.id == context_id.to_i }
+    when "Document"
+      organization.documents.find(context_id)
+    when "InformationRequest"
+      organization.information_requests.find(context_id)
+    when "CaptureSession"
+      organization.capture_sessions.find(context_id)
+    else
+      raise ActiveRecord::RecordNotFound
+    end
   end
 
   private

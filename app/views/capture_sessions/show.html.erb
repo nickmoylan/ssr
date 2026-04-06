@@ -5,7 +5,7 @@
   <% if @capture_session.latest_recording.present? && @capture_session.transcription_ready? %>
     <%= button_to "Queue transcript", transcribe_capture_session_path(@capture_session), method: :post, class: "btn-secondary" %>
   <% end %>
-  <% if @capture_session.ready_for_reconstruction? %>
+  <% if @capture_session.ready_for_reconstruction? && can_use_ai_assistant?("meeting_reconstructor") %>
     <%= button_to "Reconstruct with AI",
       ai_runs_path(
         assistant_name: "meeting_reconstructor",
@@ -120,7 +120,7 @@
             Automatic transcription is ready. Queue it after audio is attached, or paste a transcript manually if you already have one.
           <% else %>
             <%= @capture_session.transcription_unavailable_reason %> You can still paste a transcript manually and continue the capture review flow.
-            <%= link_to "Open AI settings", settings_ai_path, class: "ml-1 font-medium underline underline-offset-2" if current_member.can_manage_members? %>
+            <%= link_to "Open AI settings", settings_ai_path, class: "ml-1 font-medium underline underline-offset-2" if current_membership&.can_manage_settings? %>
           <% end %>
         </div>
 

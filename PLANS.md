@@ -2,7 +2,7 @@
 
 ## Product Direction
 
-Build the operating system for NZ volunteer organisations in complete, production-grade vertical slices. Phase 1 established the member register and governance workflows. Phase 2 added communications with explicit audiences, editable templates, real email delivery, delivery records, and dashboard visibility. Phase 2.5 introduced a first-class Settings and System Setup area and revised earlier phases to use settings-backed configuration. Phase 3 added roster workflows and real notification jobs. Phase 3.5 added manual Zoom and Microsoft Teams meeting-link support for governance meetings. Phase 4 added compliance, bounded AI assist, and honest Xero foundation work. Phase 5 added centralised documents, versioning, linking, conversion, and document AI assist. Phase 6 added the statutory workflow layer for disputes, interests, office/contact history, regulatory filings, and officer compliance. Phase 7.75 makes the constitution executable in day-to-day governance by improving meeting UX, agenda flow, decision traceability, subcommittee support, quorum and proxy tracking, information requests, and settings-backed governance execution checks. Phase 7.9 adds real-world governance capture, offline sync, audio and transcription workflow, review-first AI reconstruction, minutes lifecycle, notification delivery, and quick mobile governance actions.
+Build the operating system for NZ volunteer organisations in complete, production-grade vertical slices. Phase 1 established the member register and governance workflows. Phase 2 added communications with explicit audiences, editable templates, real email delivery, delivery records, and dashboard visibility. Phase 2.5 introduced a first-class Settings and System Setup area and revised earlier phases to use settings-backed configuration. Phase 3 added roster workflows and real notification jobs. Phase 3.5 added manual Zoom and Microsoft Teams meeting-link support for governance meetings. Phase 4 added compliance, bounded AI assist, and honest Xero foundation work. Phase 5 added centralised documents, versioning, linking, conversion, and document AI assist. Phase 6 added the statutory workflow layer for disputes, interests, office/contact history, regulatory filings, and officer compliance. Phase 7.75 makes the constitution executable in day-to-day governance by improving meeting UX, agenda flow, decision traceability, subcommittee support, quorum and proxy tracking, information requests, and settings-backed governance execution checks. Phase 7.9 adds real-world governance capture, offline sync, audio and transcription workflow, review-first AI reconstruction, minutes lifecycle, notification delivery, and quick mobile governance actions. Phase 8 generalises the constitution engine, hardens multi-tenant SaaS isolation, introduces real user and organisation membership auth, adds onboarding, and removes SSR-specific governance assumptions from core execution paths.
 
 ## Constraints
 
@@ -596,6 +596,35 @@ Status: complete
 
 Status: complete
 
+### Milestone 11: Generic constitution engine, SaaS auth, onboarding, and cleanup
+
+Models:
+
+- `User`
+- `OrganizationMembership`
+- `GovernanceRuleSet`
+- `GovernanceRule`
+
+Workflow:
+
+- authenticate real users independently of the member register
+- allow one user to belong to multiple organizations with organization-scoped roles
+- derive proposed governance rules from uploaded constitutions and persist them
+- require admin review before a derived rule set becomes active
+- drive meeting types, quorum, meeting requirements, membership eligibility, and governance warnings from the active rule set
+- onboard a new organization quickly with a guided setup flow
+- keep organization data isolated across every authenticated request and navigation path
+- remove SSR-branded assumptions from core auth, shell, and governance execution paths
+
+UI requirements in this milestone:
+
+- onboarding must live inside the same polished shell language as the rest of the product
+- rule review must be understandable and editable, not a raw data dump
+- organization switching must be available in the app shell
+- no SSR-specific labels should remain outside SSR-owned seeded data
+
+Status: complete
+
 ## Domain Decisions
 
 - Keep organization-owned settings explicit with small dedicated models, not a generic key-value framework
@@ -629,5 +658,8 @@ The current completed scope is done when a user can:
 - upload constitutions, review clause mappings, maintain compliance findings, and turn findings into governance actions
 - use bounded AI assist with visible review and confirmation before anything is saved
 - maintain a central document register with version history, workflow links, real conversions, and document summaries
+- onboard a new organization with a reviewed active governance rule set
+- switch safely between organizations under one user account without data leakage
+- rely on active governance rules instead of SSR-specific governance assumptions for meeting and membership execution
 - inspect real persisted errors and real Solid Queue-backed jobs through the admin surfaces
 - run the complete product with passing Minitest coverage and broad integration smoke coverage

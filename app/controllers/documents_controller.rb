@@ -1,6 +1,6 @@
 class DocumentsController < ApplicationController
   before_action :set_document, only: %i[show edit update]
-  before_action :require_people_management!, except: %i[index show]
+  before_action :require_document_management!, except: %i[index show]
   before_action :prepare_form_collections, only: %i[new create edit update]
 
   def index

@@ -111,12 +111,24 @@
     @apply rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm;
   }
 
+  .metric-card-compact {
+    @apply rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm;
+  }
+
   .metric-label {
     @apply text-xs font-semibold uppercase tracking-[0.18em] text-slate-400;
   }
 
   .metric-value {
     @apply mt-3 text-3xl font-semibold tracking-tight text-slate-900;
+  }
+
+  .metric-value-compact {
+    @apply mt-2 text-2xl font-semibold tracking-tight text-slate-900;
+  }
+
+  .metric-copy-compact {
+    @apply mt-1.5 text-xs leading-5 text-slate-500;
   }
 
   .eyebrow {

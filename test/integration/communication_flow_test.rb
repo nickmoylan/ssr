@@ -116,6 +116,57 @@ class CommunicationFlowTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Email delivery is not configured in this environment yet"
   end
 
+  test "communications manager can view recipient delivery tracking" do
+    sign_in_as members(:chair)
+
+    get update_path(updates(:published_officer_update))
+
+    assert_response :success
+    assert_select "a[href='#{update_update_deliveries_path(updates(:published_officer_update))}']", count: 1
+    assert_includes response.body, "chair@harbourvolunteers.org.nz"
+
+    get update_update_deliveries_path(updates(:published_officer_update))
+
+    assert_response :success
+    assert_includes response.body, "Recipient-by-recipient delivery results"
+    assert_includes response.body, "secretary@harbourvolunteers.org.nz"
+  end
+
+  test "non communications users cannot access delivery logs or template management" do
+    sign_in_as members(:volunteer)
+
+    get update_path(updates(:published_officer_update))
+
+    assert_response :success
+    assert_select "a[href='#{update_update_deliveries_path(updates(:published_officer_update))}']", count: 0
+    assert_no_match(/chair@harbourvolunteers\.org\.nz/, response.body)
+    assert_no_match(/secretary@harbourvolunteers\.org\.nz/, response.body)
+
+    get update_update_deliveries_path(updates(:published_officer_update))
+    assert_redirected_to dashboard_path
+
+    get updates_path
+    assert_response :success
+    assert_select "a[href='#{settings_communications_path}']", count: 0
+  end
+
+  test "non communications users only see published updates and cannot preview drafts" do
+    sign_in_as members(:volunteer)
+
+    get updates_path
+
+    assert_response :success
+    assert_includes response.body, "Private"
+    assert_includes response.body, updates(:published_officer_update).title
+    refute_includes response.body, updates(:draft_committee_update).title
+
+    get update_path(updates(:draft_committee_update))
+    assert_response :not_found
+
+    get preview_update_path(updates(:published_officer_update))
+    assert_redirected_to dashboard_path
+  end
+
   test "volunteer cannot manage updates or templates" do
     sign_in_as members(:volunteer)
 

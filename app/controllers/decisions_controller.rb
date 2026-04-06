@@ -56,7 +56,7 @@ class DecisionsController < ApplicationController
     end
 
     def decision_params
-      params.expect(decision: [ :meeting_id, :group_id, :title, :summary, :proposed_on, :requires_general_meeting ])
+      params.expect(decision: [ :meeting_id, :group_id, :title, :summary, :proposed_on ])
     end
 
     def parse_date(value)

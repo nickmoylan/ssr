@@ -74,7 +74,7 @@
 
     <%= render "shared/documents_panel",
       linkable: @operational_event,
-      can_manage: current_member.can_manage_members?,
+      can_manage: can_manage_documents?,
       default_relationship: "briefing" %>
 
     <% if @availability_response.present? %>

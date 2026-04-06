@@ -43,7 +43,7 @@ module Settings
 
     private
       def scoped_system_errors
-        SystemError.where(organization_id: current_organization.id).or(SystemError.where(organization_id: nil))
+        current_organization.system_errors
       end
 
       def queued_jobs

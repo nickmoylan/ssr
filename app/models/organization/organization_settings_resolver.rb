@@ -100,7 +100,7 @@ class Organization < ApplicationRecord
     def provider_status(provider)
       case provider.to_s
       when "xero"
-        if ENV["XERO_CLIENT_ID"].blank? || ENV["XERO_CLIENT_SECRET"].blank?
+        if Xero::Configuration.new.ready? == false
           "not_configured"
         elsif organization.xero_connections.active.latest.any?(&:connected?)
           "connected"
@@ -140,6 +140,20 @@ class Organization < ApplicationRecord
       ComplianceRequirement.for_organization(organization)
     end
 
+    def active_governance_rule_set
+      organization.active_governance_rule_set
+    end
+
+    def meeting_type_options
+      return active_governance_rule_set.meeting_kind_options if active_governance_rule_set.present?
+
+      GovernanceRuleSet::SUPPORTED_MEETING_KINDS.map { |meeting_kind| [ meeting_kind.humanize, meeting_kind ] }
+    end
+
+    def meeting_type_labels
+      meeting_type_options.to_h.invert
+    end
+
     def compliance_warning_threshold_days
       compliance_setting.warning_threshold_days
     end
@@ -149,22 +163,32 @@ class Organization < ApplicationRecord
     end
 
     def committee_meeting_frequency_days
+      return active_governance_rule_set.meeting_frequency_for("committee") if active_governance_rule_set.present?
+
       compliance_setting.committee_meeting_frequency_days
     end
 
     def committee_quorum_count
+      return active_governance_rule_set.quorum_for("committee") if active_governance_rule_set.present?
+
       compliance_setting.committee_quorum_count
     end
 
     def general_meeting_quorum_count
+      return active_governance_rule_set.quorum_for("general") || active_governance_rule_set.quorum_for("agm") if active_governance_rule_set.present?
+
       compliance_setting.general_meeting_quorum_count
     end
 
     def financial_membership_required_for_voting?
+      return active_governance_rule_set.membership_rule_value("voting_financial_required")[:financial_required] if active_governance_rule_set.present?
+
       compliance_setting.financial_membership_required_for_voting?
     end
 
     def financial_membership_required_for_office?
+      return active_governance_rule_set.membership_rule_value("office_financial_required")[:financial_required] if active_governance_rule_set.present?
+
       compliance_setting.financial_membership_required_for_office?
     end
 
@@ -200,11 +224,11 @@ class Organization < ApplicationRecord
     end
 
     def latest_governance_meeting_on
-      organization.meetings.where(status: %w[scheduled held archived]).maximum(:held_on)
+      organization.meetings.where(status: "held").maximum(:held_on)
     end
 
     def latest_committee_meeting_on
-      organization.meetings.committee_cycle.where(status: %w[scheduled held archived]).maximum(:held_on)
+      organization.meetings.where(meeting_kind: "committee", status: "held").maximum(:held_on)
     end
 
     def committee_meeting_due_on
@@ -240,7 +264,7 @@ class Organization < ApplicationRecord
           gaps << {
             kind: "agm_checklist",
             title: "Complete AGM requirements for #{meeting.title}",
-            details: meeting.missing_agm_items.to_sentence,
+            details: meeting.missing_meeting_requirements.to_sentence,
             source: meeting
           }
         end
@@ -303,6 +327,28 @@ class Organization < ApplicationRecord
           }
         end
       end
+    end
+
+    def requirements_for(meeting_kind)
+      active_governance_rule_set&.requirements_for(meeting_kind) || []
+    end
+
+    def quorum_for(meeting_kind)
+      return active_governance_rule_set.quorum_for(meeting_kind) || active_governance_rule_set.quorum_for("general") if active_governance_rule_set.present? && meeting_kind == "special_general"
+      return active_governance_rule_set.quorum_for(meeting_kind) if active_governance_rule_set.present?
+
+      if %w[agm general special_general].include?(meeting_kind)
+        general_meeting_quorum_count
+      else
+        committee_quorum_count
+      end
+    end
+
+    def proxy_allowed_for?(meeting_kind)
+      return active_governance_rule_set.proxy_allowed_for?(meeting_kind) if active_governance_rule_set.present?
+      return true if %w[agm general special_general].include?(meeting_kind)
+
+      false
     end
 
     def ai_provider_configured?

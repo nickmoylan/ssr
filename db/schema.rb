@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_06_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_06_201000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -600,6 +600,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_06_150000) do
     t.index ["regulatory_filing_id"], name: "index_financial_statement_records_on_regulatory_filing_id", unique: true
   end
 
+  create_table "governance_rule_sets", force: :cascade do |t|
+    t.boolean "active", default: false, null: false
+    t.bigint "constitution_document_id"
+    t.datetime "created_at", null: false
+    t.date "derived_on", null: false
+    t.bigint "organization_id", null: false
+    t.datetime "updated_at", null: false
+    t.string "version_label", null: false
+    t.index ["constitution_document_id"], name: "index_governance_rule_sets_on_constitution_document_id"
+    t.index ["organization_id", "active"], name: "index_governance_rule_sets_on_org_and_active"
+    t.index ["organization_id"], name: "index_governance_rule_sets_on_organization_id"
+  end
+
+  create_table "governance_rules", force: :cascade do |t|
+    t.string "code", null: false
+    t.decimal "confidence", precision: 4, scale: 2
+    t.datetime "created_at", null: false
+    t.bigint "governance_rule_set_id", null: false
+    t.string "rule_type", null: false
+    t.bigint "source_clause_id"
+    t.string "status", default: "proposed", null: false
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.jsonb "value_json", default: {}, null: false
+    t.index ["governance_rule_set_id", "rule_type", "code"], name: "index_governance_rules_on_set_type_code", unique: true
+    t.index ["governance_rule_set_id"], name: "index_governance_rules_on_governance_rule_set_id"
+    t.index ["source_clause_id"], name: "index_governance_rules_on_source_clause_id"
+  end
+
   create_table "group_memberships", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "group_id", null: false
@@ -811,12 +840,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_06_150000) do
     t.string "last_name", null: false
     t.text "notes"
     t.bigint "organization_id", null: false
-    t.string "password_digest"
     t.string "phone"
     t.string "status", null: false
     t.datetime "updated_at", null: false
+    t.bigint "user_id"
     t.index ["organization_id", "email"], name: "index_members_on_organization_id_and_email", unique: true
     t.index ["organization_id"], name: "index_members_on_organization_id"
+    t.index ["user_id"], name: "index_members_on_user_id"
   end
 
   create_table "membership_classes", force: :cascade do |t|
@@ -982,6 +1012,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_06_150000) do
     t.index ["organization_id", "code"], name: "index_operational_role_definitions_on_organization_id_and_code", unique: true
     t.index ["organization_id", "name"], name: "index_operational_role_definitions_on_organization_id_and_name", unique: true
     t.index ["organization_id"], name: "index_operational_role_definitions_on_organization_id"
+  end
+
+  create_table "organization_memberships", force: :cascade do |t|
+    t.datetime "accepted_at"
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "invited_at"
+    t.bigint "member_id"
+    t.bigint "organization_id", null: false
+    t.string "role", default: "member", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["member_id"], name: "index_organization_memberships_on_member_id"
+    t.index ["organization_id"], name: "index_organization_memberships_on_organization_id"
+    t.index ["user_id", "organization_id"], name: "index_org_memberships_on_user_and_org", unique: true
+    t.index ["user_id"], name: "index_organization_memberships_on_user_id"
   end
 
   create_table "organizations", force: :cascade do |t|
@@ -1151,6 +1197,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_06_150000) do
     t.index ["publisher_id"], name: "index_updates_on_publisher_id"
   end
 
+  create_table "users", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.string "email", null: false
+    t.string "name", null: false
+    t.string "password_digest", null: false
+    t.datetime "updated_at", null: false
+    t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true
+  end
+
   create_table "xero_connections", force: :cascade do |t|
     t.datetime "connected_at", null: false
     t.datetime "created_at", null: false
@@ -1242,6 +1298,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_06_150000) do
   add_foreign_key "financial_statement_records", "documents", column: "attached_document_id"
   add_foreign_key "financial_statement_records", "organizations"
   add_foreign_key "financial_statement_records", "regulatory_filings"
+  add_foreign_key "governance_rule_sets", "constitution_documents"
+  add_foreign_key "governance_rule_sets", "organizations"
+  add_foreign_key "governance_rules", "constitution_clauses", column: "source_clause_id"
+  add_foreign_key "governance_rules", "governance_rule_sets"
   add_foreign_key "group_memberships", "groups"
   add_foreign_key "group_memberships", "members"
   add_foreign_key "group_memberships", "organizations"
@@ -1271,6 +1331,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_06_150000) do
   add_foreign_key "meetings", "groups"
   add_foreign_key "meetings", "organizations"
   add_foreign_key "members", "organizations"
+  add_foreign_key "members", "users"
   add_foreign_key "membership_classes", "organizations"
   add_foreign_key "memberships", "members"
   add_foreign_key "memberships", "membership_classes"
@@ -1296,6 +1357,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_06_150000) do
   add_foreign_key "operational_requirements", "operational_events"
   add_foreign_key "operational_requirements", "operational_role_definitions"
   add_foreign_key "operational_role_definitions", "organizations"
+  add_foreign_key "organization_memberships", "members"
+  add_foreign_key "organization_memberships", "organizations"
+  add_foreign_key "organization_memberships", "users"
   add_foreign_key "registered_office_records", "members", column: "created_by_id"
   add_foreign_key "registered_office_records", "organizations"
   add_foreign_key "regulatory_filings", "organizations"

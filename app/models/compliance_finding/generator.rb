@@ -308,7 +308,7 @@ class ComplianceFinding < ApplicationRecord
       end
 
       def latest_meeting_for(requirement)
-        statuses = requirement.metadata_json["meeting_statuses"].presence || %w[scheduled held archived]
+        statuses = requirement.metadata_json["meeting_statuses"].presence || %w[held]
         organization.meetings.where(status: statuses).order(held_on: :desc).first
       end
 

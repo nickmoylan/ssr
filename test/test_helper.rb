@@ -90,8 +90,9 @@ end
 class ActionDispatch::IntegrationTest
   include ActionDispatch::TestProcess::FixtureFile
 
-  def sign_in_as(member, password: "password123")
-    post session_path, params: { email: member.email, password: password }
+  def sign_in_as(member_or_user, password: "password123")
+    email = member_or_user.respond_to?(:user) && member_or_user.user.present? ? member_or_user.user.email : member_or_user.email
+    post session_path, params: { email:, password: password }
     follow_redirect! if response.redirect?
   end
 end

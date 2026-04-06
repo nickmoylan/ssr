@@ -97,18 +97,18 @@ test:
 production:
   primary: &primary_production
     <<: *default
-    database: ssr_production
-    username: ssr
-    password: <%= ENV["SSR_DATABASE_PASSWORD"] %>
+    database: governance_os_production
+    username: governance_os
+    password: <%= ENV["DATABASE_PASSWORD"] %>
   cache:
     <<: *primary_production
-    database: ssr_production_cache
+    database: governance_os_production_cache
     migrations_paths: db/cache_migrate
   queue:
     <<: *primary_production
-    database: ssr_production_queue
+    database: governance_os_production_queue
     migrations_paths: db/queue_migrate
   cable:
     <<: *primary_production
-    database: ssr_production_cable
+    database: governance_os_production_cable
     migrations_paths: db/cable_migrate

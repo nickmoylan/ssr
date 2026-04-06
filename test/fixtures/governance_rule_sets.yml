@@ -1,0 +1,5 @@
+harbour_active_rules:
+  organization: harbour
+  version_label: Harbour baseline rules
+  active: true
+  derived_on: <%= Date.current %>

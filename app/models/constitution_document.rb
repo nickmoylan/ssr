@@ -25,6 +25,12 @@ class ConstitutionDocument < ApplicationRecord
     ).extract
 
     transaction do
+      GovernanceRule
+        .joins(:governance_rule_set)
+        .where(governance_rule_sets: { constitution_document_id: id })
+        .where.not(source_clause_id: nil)
+        .update_all(source_clause_id: nil, updated_at: Time.current)
+
       constitution_clauses.destroy_all
       extracted_clauses.each.with_index(1) do |attributes, index|
         constitution_clauses.create!(attributes.merge(position: index))

@@ -1,9 +1,11 @@
 <% page_title @decision.title %>
 
 <% header_actions = capture do %>
-  <%= link_to "Edit decision", edit_decision_path(@decision), class: "btn-secondary" %>
-  <%= button_to "Refresh status", refresh_status_decision_path(@decision), method: :patch, class: "btn-secondary" %>
-  <%= link_to "Add action item", new_action_item_path(decision_id: @decision.id, meeting_id: @decision.meeting_id), class: "btn-primary" %>
+  <% if can_manage_governance? %>
+    <%= link_to "Edit decision", edit_decision_path(@decision), class: "btn-secondary" %>
+    <%= button_to "Refresh status", refresh_status_decision_path(@decision), method: :patch, class: "btn-secondary" %>
+    <%= link_to "Add action item", new_action_item_path(decision_id: @decision.id, meeting_id: @decision.meeting_id), class: "btn-primary" %>
+  <% end %>
 <% end %>
 
 <%= render "shared/page_header",
@@ -115,7 +117,7 @@
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <%= status_badge approval.status.humanize, tone_for_status(approval.status) %>
-                <% if approval.pending? %>
+                <% if approval.pending? && can_respond_to_decision_approval?(approval) %>
                   <%= button_to "Approve", approve_decision_approval_path(approval), method: :patch, class: "btn-primary" %>
                   <%= button_to "Reject", reject_decision_approval_path(approval), method: :patch, class: "btn-secondary" %>
                 <% end %>
@@ -132,7 +134,7 @@
           <p class="table-title">Follow-up actions</p>
           <p class="table-subtitle">Work created directly from this decision.</p>
         </div>
-        <%= link_to "Add action", new_action_item_path(decision_id: @decision.id, meeting_id: @decision.meeting_id), class: "btn-primary" %>
+        <%= link_to "Add action", new_action_item_path(decision_id: @decision.id, meeting_id: @decision.meeting_id), class: "btn-primary" if can_manage_governance? %>
       </div>
       <div class="divide-y divide-slate-200">
         <% if @decision.action_items.any? %>
@@ -156,7 +158,7 @@
 
   <%= render "shared/documents_panel",
     linkable: @decision,
-    can_manage: current_member.can_manage_members?,
+    can_manage: can_manage_documents?,
     default_relationship: "briefing" %>
 
   <%= render "shared/interest_register_panel",

@@ -72,6 +72,36 @@ class GovernanceFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to decision_path(decision)
     assert_equal "pending_approval", decision.status
     assert_equal [ members(:secretary).id ], decision.approver_ids
+    assert_equal false, decision.requires_general_meeting?
+  end
+
+  test "subcommittee decisions are escalated automatically from the active rule set" do
+    sign_in_as members(:chair)
+
+    meeting = organizations(:harbour).meetings.create!(
+      title: "Fundraising subcommittee",
+      held_on: Date.current,
+      location: "Online",
+      status: "scheduled",
+      meeting_kind: "subcommittee",
+      group: groups(:fundraising_subcommittee)
+    )
+
+    assert_difference -> { Decision.count } do
+      post decisions_path, params: {
+        decision: {
+          title: "Recommend sponsorship package",
+          summary: "Prepare a recommendation for the wider organisation to approve.",
+          meeting_id: meeting.id,
+          group_id: meeting.group_id,
+          proposed_on: Date.current.to_s,
+          approver_ids: [ members(:secretary).id.to_s ]
+        }
+      }
+    end
+
+    assert_redirected_to decision_path(Decision.order(:id).last)
+    assert Decision.order(:id).last.requires_general_meeting?
   end
 
   test "approver can approve a decision" do
@@ -127,6 +157,70 @@ class GovernanceFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to action_item_path(action_item)
     assert_equal "in_progress", action_item.reload.status
     assert_equal members(:secretary), action_item.owner
+  end
+
+  test "volunteer does not see governance management actions on meeting decision or action detail pages" do
+    sign_in_as members(:volunteer)
+
+    get meeting_path(meetings(:april_committee))
+    assert_response :success
+    assert_select "a", text: "Edit meeting", count: 0
+    assert_select "a", text: "Add decision", count: 0
+    assert_select "a", text: "Add action", count: 0
+
+    get decision_path(decisions(:agm_timeline))
+    assert_response :success
+    assert_select "a", text: "Edit decision", count: 0
+    assert_select "form button", text: "Refresh status", count: 0
+    assert_select "a", text: "Add action item", count: 0
+    assert_select "form[action='#{approve_decision_approval_path(decision_approvals(:secretary_pending))}']", count: 0
+    assert_select "form[action='#{reject_decision_approval_path(decision_approvals(:secretary_pending))}']", count: 0
+
+    get action_item_path(action_items(:agm_notice))
+    assert_response :success
+    assert_select "a", text: "Edit action item", count: 0
+  end
+
+  test "approver sees approval controls for their assigned decision" do
+    sign_in_as members(:secretary)
+
+    get decision_path(decisions(:agm_timeline))
+
+    assert_response :success
+    assert_select "form[action='#{approve_decision_approval_path(decision_approvals(:secretary_pending))}']", count: 1
+    assert_select "form[action='#{reject_decision_approval_path(decision_approvals(:secretary_pending))}']", count: 1
+  end
+
+  test "volunteer dashboard and governance lists only surface actions they can actually take" do
+    sign_in_as members(:volunteer)
+
+    get dashboard_path
+
+    assert_response :success
+    assert_select "a[href='#{settings_root_path}']", count: 0
+    assert_select "a[href='#{compliance_findings_path}']", count: 0
+    assert_select "a[href='#{new_member_path}']", count: 0
+    assert_select "a[href='#{new_decision_path}']", count: 0
+    assert_select "a[href='#{new_meeting_path}']", count: 0
+    assert_select "form[action='#{approve_decision_approval_path(decision_approvals(:secretary_pending))}']", count: 0
+    assert_select "form[action='#{reject_decision_approval_path(decision_approvals(:secretary_pending))}']", count: 0
+    assert_select "form[action='#{complete_action_item_path(action_items(:agm_notice))}']", count: 0
+
+    get decisions_path
+    assert_response :success
+    assert_select "a[href='#{new_decision_path}']", count: 0
+
+    get members_path
+    assert_response :success
+    assert_select "a[href='#{new_member_path}']", count: 0
+
+    get meetings_path
+    assert_response :success
+    assert_select "a[href='#{new_meeting_path}']", count: 0
+
+    get action_items_path
+    assert_response :success
+    assert_select "a[href='#{new_action_item_path}']", count: 0
   end
 
   test "invalid action item update renders the edit form" do
@@ -275,6 +369,47 @@ class GovernanceFlowTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Missing"
   end
 
+  test "read only agenda view does not reveal restricted linked document titles" do
+    sign_in_as members(:chair)
+
+    post documents_path, params: {
+      document: {
+        title: "Restricted AGM annex",
+        description: "Committee-only annex.",
+        document_type_id: document_types(:committee_minutes).id,
+        document_category_id: document_categories(:governance).id,
+        visibility: "committee_only"
+      },
+      document_version: {
+        file: fixture_file_upload("constitution.txt", "text/plain"),
+        notes: "Restricted annex"
+      },
+      linkable_type: "Meeting",
+      linkable_id: meetings(:april_committee).id,
+      relationship_type: "briefing"
+    }
+
+    restricted_document = Document.order(:id).last
+
+    post meeting_agenda_items_path(meetings(:april_committee)), params: {
+      agenda_item: {
+        title: "Review annex",
+        description: "Review the restricted document.",
+        position: 3,
+        linked_reference: "Document:#{restricted_document.id}"
+      }
+    }
+
+    sign_in_as members(:volunteer)
+
+    get meeting_path(meetings(:april_committee))
+
+    assert_response :success
+    assert_includes response.body, "Review annex"
+    assert_includes response.body, "Restricted document"
+    assert_not_includes response.body, "Restricted AGM annex"
+  end
+
   test "the same proxy cannot be recorded twice for one meeting" do
     sign_in_as members(:chair)
 
@@ -283,18 +418,14 @@ class GovernanceFlowTest < ActionDispatch::IntegrationTest
       last_name: "Tane",
       email: "mika.tane@example.org",
       phone: "021 555 0190",
-      status: "active",
-      password: "password123",
-      password_confirmation: "password123"
+      status: "active"
     )
     absent_member = organizations(:harbour).members.create!(
       first_name: "Nia",
       last_name: "Peters",
       email: "nia.peters@example.org",
       phone: "021 555 0191",
-      status: "active",
-      password: "password123",
-      password_confirmation: "password123"
+      status: "active"
     )
 
     assert_difference -> { MeetingAttendance.count } do
@@ -330,9 +461,7 @@ class GovernanceFlowTest < ActionDispatch::IntegrationTest
       last_name: "Kerr",
       email: "mia.kerr@example.org",
       phone: "021 555 0192",
-      status: "active",
-      password: "password123",
-      password_confirmation: "password123"
+      status: "active"
     )
 
     assert_no_difference -> { MeetingAttendance.count } do
@@ -470,6 +599,9 @@ class GovernanceFlowTest < ActionDispatch::IntegrationTest
       committee_meeting_frequency_days: 14,
       warning_threshold_days: 7
     )
+    governance_rules(:committee_frequency_rule).update!(
+      value_json: governance_rules(:committee_frequency_rule).value_json.merge("frequency_days" => 14)
+    )
     meetings(:april_committee).update!(held_on: Date.current - 40.days, status: "held", meeting_kind: "committee")
     organizations(:harbour).meetings.create!(
       title: "Fundraising subcommittee catch-up",
@@ -478,6 +610,33 @@ class GovernanceFlowTest < ActionDispatch::IntegrationTest
       status: "held",
       meeting_kind: "subcommittee",
       group: groups(:fundraising_subcommittee)
+    )
+
+    get dashboard_path
+
+    assert_response :success
+    assert_includes response.body, "Schedule the next committee meeting"
+    assert_includes response.body, "No committee meeting has been recorded inside the 14-day window."
+  end
+
+  test "scheduled committee placeholders do not satisfy committee cadence warnings" do
+    sign_in_as members(:chair)
+
+    organizations(:harbour).compliance_setting.update!(
+      committee_meeting_frequency_days: 14,
+      warning_threshold_days: 7
+    )
+    governance_rules(:committee_frequency_rule).update!(
+      value_json: governance_rules(:committee_frequency_rule).value_json.merge("frequency_days" => 14)
+    )
+    meetings(:april_committee).update!(held_on: Date.current - 40.days, status: "held", meeting_kind: "committee")
+    organizations(:harbour).meetings.create!(
+      title: "Scheduled committee placeholder",
+      held_on: Date.current + 14.days,
+      location: "Online",
+      status: "scheduled",
+      meeting_kind: "committee",
+      group: groups(:governance)
     )
 
     get dashboard_path

@@ -52,18 +52,11 @@
   <section class="section-card">
     <div class="form-section-header">
       <h2 class="text-base font-semibold text-slate-900">Access</h2>
-      <p class="mt-1 text-sm text-slate-500">Use a password for member access. Leave both fields blank when editing to keep current access unchanged.</p>
+      <p class="mt-1 text-sm text-slate-500">Login access now belongs to user accounts and organisation memberships. Keep this member profile focused on governance, eligibility, and contact details.</p>
     </div>
     <div class="form-section-body">
-      <div class="grid gap-5 md:grid-cols-2">
-        <div>
-          <%= form.label :password, member.persisted? ? "Reset password" : "Password", class: "label" %>
-          <%= form.password_field :password, class: form_field_classes, required: member.new_record? %>
-        </div>
-        <div>
-          <%= form.label :password_confirmation, class: "label" %>
-          <%= form.password_field :password_confirmation, class: form_field_classes, required: member.new_record? %>
-        </div>
+      <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-600">
+        Invite or attach people through the SaaS user flow when they need to sign in. Member records can exist without a direct login.
       </div>
     </div>
   </section>

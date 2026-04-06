@@ -1,10 +1,12 @@
 <% page_title @meeting.title %>
 
 <% header_actions = capture do %>
-  <%= link_to "Edit meeting", edit_meeting_path(@meeting), class: "btn-secondary" %>
-  <%= link_to "Record meeting", new_capture_session_path(capture_session: { meeting_id: @meeting.id, title: @meeting.title }), class: "btn-secondary" %>
-  <%= link_to "Add decision", new_decision_path(meeting_id: @meeting.id, group_id: @meeting.group_id), class: "btn-primary" %>
-  <%= link_to "Add action", new_action_item_path(meeting_id: @meeting.id, group_id: @meeting.group_id), class: "btn-secondary" %>
+  <% if can_manage_governance? %>
+    <%= link_to "Edit meeting", edit_meeting_path(@meeting), class: "btn-secondary" %>
+    <%= link_to "Record meeting", new_capture_session_path(capture_session: { meeting_id: @meeting.id, title: @meeting.title }), class: "btn-secondary" %>
+    <%= link_to "Add decision", new_decision_path(meeting_id: @meeting.id, group_id: @meeting.group_id), class: "btn-primary" %>
+    <%= link_to "Add action", new_action_item_path(meeting_id: @meeting.id, group_id: @meeting.group_id), class: "btn-secondary" %>
+  <% end %>
 <% end %>
 
 <%= render "shared/page_header",
@@ -12,6 +14,8 @@
   title: @meeting.title,
   description: [ @meeting.held_on.to_fs(:long), @meeting.meeting_kind.humanize, @meeting.group&.name || "Organisation-wide" ].join(" · "),
   actions: header_actions %>
+
+<% visible_document_pack = @meeting.visible_document_pack_for(current_member) %>
 
 <div class="space-y-6">
   <% if @meeting.subcommittee_meeting? && @decisions.any?(&:requires_general_meeting?) %>
@@ -49,7 +53,7 @@
       </div>
       <div class="subtle-panel px-4 py-4">
         <p class="detail-label">Meeting pack</p>
-        <p class="mt-3 text-base font-semibold text-slate-900"><%= pluralize(@meeting.document_pack.count, "document") %></p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= pluralize(visible_document_pack.count, "document") %></p>
         <p class="mt-1 text-sm text-slate-500">Linked briefing and record documents.</p>
       </div>
     </div>
@@ -126,28 +130,45 @@
         <% if @meeting.agenda_items.any? %>
           <% @meeting.agenda_items.each do |agenda_item| %>
             <% selected_reference = agenda_item.linked_type && agenda_item.linked_id ? "#{agenda_item.linked_type}:#{agenda_item.linked_id}" : "" %>
-            <%= form_with model: [ @meeting, agenda_item ], class: "px-5 py-4 space-y-3" do |form| %>
-              <div class="grid gap-4 lg:grid-cols-[80px_minmax(0,1fr)_220px_auto]">
-                <div>
-                  <%= form.label :position, class: "label" %>
-                  <%= form.number_field :position, class: form_field_classes, min: 1 %>
+            <% if can_manage_governance? %>
+              <%= form_with model: [ @meeting, agenda_item ], class: "px-5 py-4 space-y-3" do |form| %>
+                <div class="grid gap-4 lg:grid-cols-[80px_minmax(0,1fr)_220px_auto]">
+                  <div>
+                    <%= form.label :position, class: "label" %>
+                    <%= form.number_field :position, class: form_field_classes, min: 1 %>
+                  </div>
+                  <div>
+                    <%= form.label :title, class: "label" %>
+                    <%= form.text_field :title, class: form_field_classes %>
+                  </div>
+                  <div>
+                    <%= form.label :linked_reference, "Linked record", class: "label" %>
+                    <%= form.select :linked_reference, options_for_select(@agenda_reference_options, selected_reference), {}, class: form_field_classes %>
+                  </div>
+                  <div class="flex items-end gap-2">
+                    <%= form.submit "Save", class: "btn-secondary" %>
+                    <%= link_to "Remove", meeting_agenda_item_path(@meeting, agenda_item), data: { turbo_method: :delete }, class: "btn-secondary" %>
+                  </div>
                 </div>
                 <div>
-                  <%= form.label :title, class: "label" %>
-                  <%= form.text_field :title, class: form_field_classes %>
+                  <%= form.label :description, class: "label" %>
+                  <%= form.text_area :description, rows: 2, class: form_field_classes %>
                 </div>
-                <div>
-                  <%= form.label :linked_reference, "Linked record", class: "label" %>
-                  <%= form.select :linked_reference, options_for_select(@agenda_reference_options, selected_reference), {}, class: form_field_classes %>
+              <% end %>
+            <% else %>
+              <div class="px-5 py-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-900"><%= agenda_item.position %>. <%= agenda_item.title %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= agenda_item.description.presence || "No extra notes for this agenda item." %></p>
+                  </div>
+                  <% if selected_reference.present? %>
+                    <%= status_badge agenda_item.linked_type.humanize, :slate %>
+                  <% end %>
                 </div>
-                <div class="flex items-end gap-2">
-                  <%= form.submit "Save", class: "btn-secondary" %>
-                  <%= link_to "Remove", meeting_agenda_item_path(@meeting, agenda_item), data: { turbo_method: :delete }, class: "btn-secondary" %>
-                </div>
-              </div>
-              <div>
-                <%= form.label :description, class: "label" %>
-                <%= form.text_area :description, rows: 2, class: form_field_classes %>
+                <% if selected_reference.present? %>
+                  <p class="mt-2 text-sm text-slate-500">Linked to <%= agenda_item.visible_linked_label_for(current_member) %>.</p>
+                <% end %>
               </div>
             <% end %>
           <% end %>
@@ -155,29 +176,31 @@
           <div class="px-5 py-6 text-sm text-slate-500">No agenda items yet. Add the discussion points, decisions, and papers people need to work through.</div>
         <% end %>
       </div>
-      <div class="border-t border-slate-200 px-5 py-5">
-        <%= form_with model: [ @meeting, @agenda_item ], class: "grid gap-4 lg:grid-cols-[80px_minmax(0,1fr)_220px_auto]" do |form| %>
-          <div>
-            <%= form.label :position, class: "label" %>
-            <%= form.number_field :position, class: form_field_classes, min: 1 %>
-          </div>
-          <div>
-            <%= form.label :title, class: "label" %>
-            <%= form.text_field :title, class: form_field_classes, placeholder: "Item title" %>
-          </div>
-          <div>
-            <%= form.label :linked_reference, "Linked record", class: "label" %>
-            <%= form.select :linked_reference, options_for_select(@agenda_reference_options), {}, class: form_field_classes %>
-          </div>
-          <div class="flex items-end">
-            <%= form.submit "Add agenda item", class: "btn-primary w-full lg:w-auto" %>
-          </div>
-          <div class="lg:col-span-4">
-            <%= form.label :description, class: "label" %>
-            <%= form.text_area :description, rows: 2, class: form_field_classes, placeholder: "Optional notes, expected outcome, or document callout" %>
-          </div>
-        <% end %>
-      </div>
+      <% if can_manage_governance? %>
+        <div class="border-t border-slate-200 px-5 py-5">
+          <%= form_with model: [ @meeting, @agenda_item ], class: "grid gap-4 lg:grid-cols-[80px_minmax(0,1fr)_220px_auto]" do |form| %>
+            <div>
+              <%= form.label :position, class: "label" %>
+              <%= form.number_field :position, class: form_field_classes, min: 1 %>
+            </div>
+            <div>
+              <%= form.label :title, class: "label" %>
+              <%= form.text_field :title, class: form_field_classes, placeholder: "Item title" %>
+            </div>
+            <div>
+              <%= form.label :linked_reference, "Linked record", class: "label" %>
+              <%= form.select :linked_reference, options_for_select(@agenda_reference_options), {}, class: form_field_classes %>
+            </div>
+            <div class="flex items-end">
+              <%= form.submit "Add agenda item", class: "btn-primary w-full lg:w-auto" %>
+            </div>
+            <div class="lg:col-span-4">
+              <%= form.label :description, class: "label" %>
+              <%= form.text_area :description, rows: 2, class: form_field_classes, placeholder: "Optional notes, expected outcome, or document callout" %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
     </section>
 
     <section class="app-card">
@@ -191,31 +214,43 @@
       <div class="divide-y divide-slate-200">
         <% if @meeting.meeting_attendances.any? %>
           <% @meeting.meeting_attendances.ordered.each do |attendance| %>
-            <%= form_with model: [ @meeting, attendance ], class: "px-5 py-4 space-y-3" do |form| %>
-              <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_120px_auto]">
-                <div>
-                  <%= form.label :member_id, "Attending member", class: "label" %>
-                  <%= form.collection_select :member_id, @members, :id, :name, {}, class: form_field_classes %>
+            <% if can_manage_governance? %>
+              <%= form_with model: [ @meeting, attendance ], class: "px-5 py-4 space-y-3" do |form| %>
+                <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_120px_auto]">
+                  <div>
+                    <%= form.label :member_id, "Attending member", class: "label" %>
+                    <%= form.collection_select :member_id, @members, :id, :name, {}, class: form_field_classes %>
+                  </div>
+                  <div>
+                    <%= form.label :proxy_for_member_id, "Proxy for", class: "label" %>
+                    <%= form.collection_select :proxy_for_member_id, @members, :id, :name, { include_blank: "No proxy held" }, class: form_field_classes %>
+                  </div>
+                  <label class="selection-card mt-6">
+                    <%= form.check_box :present, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+                    <span>
+                      <span class="block font-medium text-slate-900">Present</span>
+                      <span class="mt-1 block text-sm text-slate-500">Count this person in attendance.</span>
+                    </span>
+                  </label>
+                  <div class="flex items-end gap-2">
+                    <%= form.submit "Save", class: "btn-secondary" %>
+                    <%= link_to "Remove", meeting_meeting_attendance_path(@meeting, attendance), data: { turbo_method: :delete }, class: "btn-secondary" %>
+                  </div>
                 </div>
                 <div>
-                  <%= form.label :proxy_for_member_id, "Proxy for", class: "label" %>
-                  <%= form.collection_select :proxy_for_member_id, @members, :id, :name, { include_blank: "No proxy held" }, class: form_field_classes %>
+                  <%= form.label :notes, class: "label" %>
+                  <%= form.text_field :notes, class: form_field_classes, placeholder: "Optional attendance note" %>
                 </div>
-                <label class="selection-card mt-6">
-                  <%= form.check_box :present, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
-                  <span>
-                    <span class="block font-medium text-slate-900">Present</span>
-                    <span class="mt-1 block text-sm text-slate-500">Count this person in attendance.</span>
-                  </span>
-                </label>
-                <div class="flex items-end gap-2">
-                  <%= form.submit "Save", class: "btn-secondary" %>
-                  <%= link_to "Remove", meeting_meeting_attendance_path(@meeting, attendance), data: { turbo_method: :delete }, class: "btn-secondary" %>
+              <% end %>
+            <% else %>
+              <div class="px-5 py-4">
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <p class="font-medium text-slate-900"><%= attendance.representation_label %></p>
+                    <p class="mt-1 text-sm text-slate-500"><%= attendance.notes.presence || "No extra attendance notes." %></p>
+                  </div>
+                  <%= status_badge(attendance.present? ? "Present" : "Recorded", attendance.present? ? :green : :slate) %>
                 </div>
-              </div>
-              <div>
-                <%= form.label :notes, class: "label" %>
-                <%= form.text_field :notes, class: form_field_classes, placeholder: "Optional attendance note" %>
               </div>
             <% end %>
           <% end %>
@@ -223,28 +258,30 @@
           <div class="px-5 py-6 text-sm text-slate-500">No attendance has been recorded yet.</div>
         <% end %>
       </div>
-      <div class="border-t border-slate-200 px-5 py-5">
-        <%= form_with model: [ @meeting, @meeting_attendance ], class: "grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_120px_auto]" do |form| %>
-          <div>
-            <%= form.label :member_id, "Attending member", class: "label" %>
-            <%= form.collection_select :member_id, @members, :id, :name, {}, class: form_field_classes %>
-          </div>
-          <div>
-            <%= form.label :proxy_for_member_id, "Proxy for", class: "label" %>
-            <%= form.collection_select :proxy_for_member_id, @members, :id, :name, { include_blank: "No proxy held" }, class: form_field_classes %>
-          </div>
-          <label class="selection-card mt-6">
-            <%= form.check_box :present, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
-            <span>
-              <span class="block font-medium text-slate-900">Present</span>
-              <span class="mt-1 block text-sm text-slate-500">Count this person in attendance.</span>
-            </span>
-          </label>
-          <div class="flex items-end">
-            <%= form.submit "Record attendance", class: "btn-primary w-full lg:w-auto" %>
-          </div>
-        <% end %>
-      </div>
+      <% if can_manage_governance? %>
+        <div class="border-t border-slate-200 px-5 py-5">
+          <%= form_with model: [ @meeting, @meeting_attendance ], class: "grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_120px_auto]" do |form| %>
+            <div>
+              <%= form.label :member_id, "Attending member", class: "label" %>
+              <%= form.collection_select :member_id, @members, :id, :name, {}, class: form_field_classes %>
+            </div>
+            <div>
+              <%= form.label :proxy_for_member_id, "Proxy for", class: "label" %>
+              <%= form.collection_select :proxy_for_member_id, @members, :id, :name, { include_blank: "No proxy held" }, class: form_field_classes %>
+            </div>
+            <label class="selection-card mt-6">
+              <%= form.check_box :present, class: "mt-1 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" %>
+              <span>
+                <span class="block font-medium text-slate-900">Present</span>
+                <span class="mt-1 block text-sm text-slate-500">Count this person in attendance.</span>
+              </span>
+            </label>
+            <div class="flex items-end">
+              <%= form.submit "Record attendance", class: "btn-primary w-full lg:w-auto" %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
     </section>
   </div>
 
@@ -255,7 +292,7 @@
           <p class="table-title">AGM checklist</p>
           <p class="table-subtitle">Keep the annual meeting executable by checking the required papers and summaries as they are actually prepared.</p>
         </div>
-        <%= link_to "Update AGM checklist", edit_meeting_agm_checklist_path(@meeting), class: "btn-secondary" %>
+        <%= link_to "Update AGM checklist", edit_meeting_agm_checklist_path(@meeting), class: "btn-secondary" if can_manage_governance? %>
       </div>
       <div class="grid gap-4 p-5 md:grid-cols-3">
         <div class="selection-card">
@@ -297,61 +334,70 @@
           </div>
           <div class="space-y-3">
             <% @meeting.minute_entries.for_section(section_type).ordered.each do |minute_entry| %>
-              <%= form_with model: [ @meeting, minute_entry ], class: "rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-3" do |form| %>
-                <div class="grid gap-3 md:grid-cols-[90px_minmax(0,1fr)]">
-                  <div>
-                    <%= form.label :position, class: "label" %>
-                    <%= form.number_field :position, class: form_field_classes, min: 0 %>
+              <% if can_manage_governance? %>
+                <%= form_with model: [ @meeting, minute_entry ], class: "rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-3" do |form| %>
+                  <div class="grid gap-3 md:grid-cols-[90px_minmax(0,1fr)]">
+                    <div>
+                      <%= form.label :position, class: "label" %>
+                      <%= form.number_field :position, class: form_field_classes, min: 0 %>
+                    </div>
+                    <div>
+                      <%= form.label :content, class: "label" %>
+                      <%= form.text_area :content, rows: 4, class: form_field_classes %>
+                    </div>
                   </div>
-                  <div>
-                    <%= form.label :content, class: "label" %>
-                    <%= form.text_area :content, rows: 4, class: form_field_classes %>
+                  <div class="grid gap-3 md:grid-cols-2">
+                    <div>
+                      <%= form.label :decision_id, "Decision", class: "label" %>
+                      <%= form.collection_select :decision_id, @decisions, :id, :title, { include_blank: "No linked decision" }, class: form_field_classes %>
+                    </div>
+                    <div>
+                      <%= form.label :action_item_id, "Action item", class: "label" %>
+                      <%= form.collection_select :action_item_id, @action_items, :id, :title, { include_blank: "No linked action" }, class: form_field_classes %>
+                    </div>
                   </div>
-                </div>
-                <div class="grid gap-3 md:grid-cols-2">
-                  <div>
-                    <%= form.label :decision_id, "Decision", class: "label" %>
-                    <%= form.collection_select :decision_id, @decisions, :id, :title, { include_blank: "No linked decision" }, class: form_field_classes %>
+                  <%= form.hidden_field :section_type, value: section_type %>
+                  <div class="flex items-center justify-between gap-2">
+                    <%= form.submit "Save entry", class: "btn-secondary" %>
+                    <%= link_to "Remove", meeting_minute_entry_path(@meeting, minute_entry), data: { turbo_method: :delete }, class: "btn-secondary" %>
                   </div>
-                  <div>
-                    <%= form.label :action_item_id, "Action item", class: "label" %>
-                    <%= form.collection_select :action_item_id, @action_items, :id, :title, { include_blank: "No linked action" }, class: form_field_classes %>
-                  </div>
-                </div>
-                <%= form.hidden_field :section_type, value: section_type %>
-                <div class="flex items-center justify-between gap-2">
-                  <%= form.submit "Save entry", class: "btn-secondary" %>
-                  <%= link_to "Remove", meeting_minute_entry_path(@meeting, minute_entry), data: { turbo_method: :delete }, class: "btn-secondary" %>
+                <% end %>
+              <% else %>
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p class="text-sm text-slate-500">Entry <%= minute_entry.position %></p>
+                  <p class="mt-2 text-sm leading-6 text-slate-700"><%= minute_entry.content %></p>
                 </div>
               <% end %>
             <% end %>
           </div>
 
-          <%= form_with model: [ @meeting, @meeting.minute_entries.new(position: @meeting.minute_entries.for_section(section_type).count + 1, section_type:) ], class: "rounded-xl border border-dashed border-slate-300 bg-white p-3 space-y-3" do |form| %>
-            <%= form.hidden_field :section_type, value: section_type %>
-            <div class="grid gap-3 md:grid-cols-[90px_minmax(0,1fr)]">
-              <div>
-                <%= form.label :position, class: "label" %>
-                <%= form.number_field :position, class: form_field_classes, min: 0 %>
+          <% if can_manage_governance? %>
+            <%= form_with model: [ @meeting, @meeting.minute_entries.new(position: @meeting.minute_entries.for_section(section_type).count + 1, section_type:) ], class: "rounded-xl border border-dashed border-slate-300 bg-white p-3 space-y-3" do |form| %>
+              <%= form.hidden_field :section_type, value: section_type %>
+              <div class="grid gap-3 md:grid-cols-[90px_minmax(0,1fr)]">
+                <div>
+                  <%= form.label :position, class: "label" %>
+                  <%= form.number_field :position, class: form_field_classes, min: 0 %>
+                </div>
+                <div>
+                  <%= form.label :content, class: "label" %>
+                  <%= form.text_area :content, rows: 3, class: form_field_classes, placeholder: "Add a #{section_type.humanize.downcase} note" %>
+                </div>
               </div>
-              <div>
-                <%= form.label :content, class: "label" %>
-                <%= form.text_area :content, rows: 3, class: form_field_classes, placeholder: "Add a #{section_type.humanize.downcase} note" %>
+              <div class="grid gap-3 md:grid-cols-2">
+                <div>
+                  <%= form.label :decision_id, "Decision", class: "label" %>
+                  <%= form.collection_select :decision_id, @decisions, :id, :title, { include_blank: "No linked decision" }, class: form_field_classes %>
+                </div>
+                <div>
+                  <%= form.label :action_item_id, "Action item", class: "label" %>
+                  <%= form.collection_select :action_item_id, @action_items, :id, :title, { include_blank: "No linked action" }, class: form_field_classes %>
+                </div>
               </div>
-            </div>
-            <div class="grid gap-3 md:grid-cols-2">
-              <div>
-                <%= form.label :decision_id, "Decision", class: "label" %>
-                <%= form.collection_select :decision_id, @decisions, :id, :title, { include_blank: "No linked decision" }, class: form_field_classes %>
+              <div class="flex justify-end">
+                <%= form.submit "Add #{section_type.humanize.downcase} entry", class: "btn-primary" %>
               </div>
-              <div>
-                <%= form.label :action_item_id, "Action item", class: "label" %>
-                <%= form.collection_select :action_item_id, @action_items, :id, :title, { include_blank: "No linked action" }, class: form_field_classes %>
-              </div>
-            </div>
-            <div class="flex justify-end">
-              <%= form.submit "Add #{section_type.humanize.downcase} entry", class: "btn-primary" %>
-            </div>
+            <% end %>
           <% end %>
         </div>
       <% end %>
@@ -366,7 +412,7 @@
 
   <%= render "shared/documents_panel",
     linkable: @meeting,
-    can_manage: current_member.can_manage_members?,
+    can_manage: can_manage_documents?,
     default_relationship: "minutes" %>
 
   <%= render "shared/interest_register_panel",

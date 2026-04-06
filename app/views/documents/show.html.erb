@@ -1,8 +1,8 @@
 <% page_title @document.title %>
 
 <% header_actions = capture do %>
-  <%= link_to "Edit document", edit_document_path(@document), class: "btn-secondary" if current_member.can_manage_members? %>
-  <%= link_to "Upload document", new_document_path, class: "btn-secondary" if current_member.can_manage_members? %>
+  <%= link_to "Edit document", edit_document_path(@document), class: "btn-secondary" if can_manage_documents? %>
+  <%= link_to "Upload document", new_document_path, class: "btn-secondary" if can_manage_documents? %>
 <% end %>
 
 <%= render "shared/page_header",
@@ -102,13 +102,17 @@
                 </div>
                 <%= status_badge(settings_resolver.document_ai_status_label, settings_resolver.document_ai_ready? ? :green : :amber) %>
               </div>
-              <%= form_with url: ai_runs_path, class: "space-y-3" do %>
-                <%= hidden_field_tag :assistant_name, "document_summarizer" %>
-                <%= hidden_field_tag :context_type, "Document" %>
-                <%= hidden_field_tag :context_id, @document.id %>
-                <%= submit_tag "Summarise document", class: "btn-primary", disabled: @document.current_version.blank? || @document.current_version.extracted_text.blank? || !settings_resolver.document_ai_ready? %>
+              <% if can_use_ai_assistant?("document_summarizer") %>
+                <%= form_with url: ai_runs_path, class: "space-y-3" do %>
+                  <%= hidden_field_tag :assistant_name, "document_summarizer" %>
+                  <%= hidden_field_tag :context_type, "Document" %>
+                  <%= hidden_field_tag :context_id, @document.id %>
+                  <%= submit_tag "Summarise document", class: "btn-primary", disabled: @document.current_version.blank? || @document.current_version.extracted_text.blank? || !settings_resolver.document_ai_ready? %>
+                <% end %>
               <% end %>
-              <% if settings_resolver.document_ai_unavailable_reason.present? %>
+              <% if !can_use_ai_assistant?("document_summarizer") %>
+                <p class="text-sm text-slate-500">You need document management access to run AI summaries for this record.</p>
+              <% elsif settings_resolver.document_ai_unavailable_reason.present? %>
                 <p class="text-sm text-slate-500"><%= settings_resolver.document_ai_unavailable_reason %></p>
               <% elsif @document.current_version.blank? || @document.current_version.extracted_text.blank? %>
                 <p class="text-sm text-slate-500">Upload a readable PDF, DOCX, TXT, or Markdown file before running AI assist.</p>
@@ -148,7 +152,7 @@
             </div>
           <% end %>
         </div>
-        <% if current_member.can_manage_members? %>
+        <% if can_manage_documents? %>
           <div class="border-t border-slate-200 p-5">
             <%= form_with model: [ @document, @document_version ], class: "grid gap-4 md:grid-cols-[minmax(0,1fr)_220px_auto]" do |form| %>
               <div>

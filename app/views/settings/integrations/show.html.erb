@@ -21,11 +21,47 @@
         <div class="mt-4 grid gap-4 md:grid-cols-3">
           <div class="inline-note">
             <p class="font-medium text-slate-900">Client setup</p>
-            <p class="mt-1 text-slate-500"><%= ENV["XERO_CLIENT_ID"].present? && ENV["XERO_CLIENT_SECRET"].present? ? "Client credentials are present." : "Client credentials are not configured." %></p>
+            <p class="mt-1 text-slate-500">
+              <% if @xero_configuration.ready? %>
+                OAuth client, redirect URI, and scopes are configured.
+              <% else %>
+                Missing <%= @xero_configuration.missing_keys.map { |key| key.delete_prefix("XERO_").downcase.tr("_", " ") }.to_sentence %>.
+              <% end %>
+            </p>
           </div>
           <div class="inline-note">
             <p class="font-medium text-slate-900">Connected tenant</p>
-            <p class="mt-1 text-slate-500"><%= @xero_connection&.tenant_name.presence || @integration_setting.xero_tenant_name.presence || "No tenant connected yet." %></p>
+            <p class="mt-1 text-slate-500"><%= @xero_connection&.tenant_name.presence || "No tenant connected yet." %></p>
+          </div>
+          <div class="inline-note">
+            <p class="font-medium text-slate-900">Token state</p>
+            <p class="mt-1 text-slate-500">
+              <% if @xero_connection&.token_expires_at.present? %>
+                Access token expires <%= l(@xero_connection.token_expires_at, format: :long) %>.
+              <% elsif @xero_connection.present? %>
+                Token set is stored without a tracked expiry.
+              <% else %>
+                No token set has been stored yet.
+              <% end %>
+            </p>
+          </div>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <% if @xero_configuration.ready? && @xero_connection.present? %>
+            <%= button_to "Reconnect Xero", connect_settings_xero_connection_path, method: :post, class: "btn-secondary" %>
+            <%= button_to "Disconnect Xero", settings_xero_connection_path, method: :delete, class: "btn-secondary" %>
+          <% elsif @xero_configuration.ready? %>
+            <%= button_to "Connect Xero", connect_settings_xero_connection_path, method: :post, class: "btn-primary" %>
+          <% end %>
+        </div>
+        <div class="mt-4 grid gap-4 md:grid-cols-3">
+          <div class="inline-note">
+            <p class="font-medium text-slate-900">Redirect URI</p>
+            <p class="mt-1 text-slate-500"><%= @xero_configuration.redirect_uri.presence || "No redirect URI configured yet." %></p>
+          </div>
+          <div class="inline-note">
+            <p class="font-medium text-slate-900">Scopes</p>
+            <p class="mt-1 text-slate-500"><%= @xero_configuration.scopes.join(", ") %></p>
           </div>
           <div class="inline-note">
             <p class="font-medium text-slate-900">Foundation records</p>

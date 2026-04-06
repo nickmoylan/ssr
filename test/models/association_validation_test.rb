@@ -51,9 +51,7 @@ class AssociationValidationTest < ActiveSupport::TestCase
       first_name: "Tui",
       last_name: "West",
       email: "tui@southcoast.org.nz",
-      status: "active",
-      password: "password123",
-      password_confirmation: "password123"
+      status: "active"
     )
 
     action_item = ActionItem.new(

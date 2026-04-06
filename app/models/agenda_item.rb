@@ -21,6 +21,13 @@ class AgendaItem < ApplicationRecord
     end
   end
 
+  def visible_linked_label_for(member)
+    return "No linked record" if linked.blank?
+    return "Restricted document" if linked.is_a?(Document) && !linked.visible_to?(member)
+
+    linked_label
+  end
+
   private
     def linked_record_supported
       return if linked_type.blank? || linked_type.in?(LINKABLE_TYPES)

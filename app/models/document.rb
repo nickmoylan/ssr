@@ -100,7 +100,7 @@ class Document < ApplicationRecord
     return false if member.blank? || member.organization_id != organization_id
     return true if visibility.in?(%w[members public])
 
-    member.can_manage_governance? || member.can_manage_members?
+    member.can_manage_documents?
   end
 
   def available_target_formats

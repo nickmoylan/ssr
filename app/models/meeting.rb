@@ -1,4 +1,5 @@
 class Meeting < ApplicationRecord
+  ENGINE_KINDS = GovernanceRuleSet::SUPPORTED_MEETING_KINDS.freeze
   belongs_to :organization
   belongs_to :group, optional: true
 
@@ -15,13 +16,13 @@ class Meeting < ApplicationRecord
   has_many :documents, through: :document_links
 
   STATUSES = %w[scheduled held archived].freeze
-  KINDS = %w[committee agm general special_general subcommittee].freeze
+  KINDS = ENGINE_KINDS
 
   validates :title, :held_on, :status, :meeting_kind, presence: true
   validates :status, inclusion: { in: STATUSES }
-  validates :meeting_kind, inclusion: { in: KINDS }
   validates :quorum_override, numericality: { greater_than: 0, allow_nil: true }
   validate :group_belongs_to_same_organization
+  validate :meeting_kind_supported_by_rule_set
 
   scope :reverse_chronologically, -> { order(held_on: :desc, created_at: :desc) }
   scope :with_status, ->(status) { status.present? ? where(status:) : all }
@@ -66,11 +67,7 @@ class Meeting < ApplicationRecord
   end
 
   def quorum_target
-    quorum_override.presence || if general_meeting?
-      organization.settings_resolver.general_meeting_quorum_count
-    else
-      organization.settings_resolver.committee_quorum_count
-    end
+    quorum_override.presence || organization.settings_resolver.quorum_for(meeting_kind)
   end
 
   def quorum_met?
@@ -81,18 +78,23 @@ class Meeting < ApplicationRecord
     quorum_met? ? "Quorum met" : "Quorum not met"
   end
 
+  def missing_meeting_requirements
+    organization.settings_resolver.requirements_for(meeting_kind).filter_map do |requirement|
+      next unless requirement[:required]
+      next if requirement_satisfied?(requirement)
+
+      requirement[:title]
+    end
+  end
+
   def missing_agm_items
     return [] unless agm?
 
-    missing = []
-    missing << "Attach the annual report" unless annual_report_document_attached?
-    missing << "Attach the financial statements" unless financial_statements_document_attached?
-    missing << "Generate the conflicts summary" unless conflicts_summary_generated?
-    missing
+    missing_meeting_requirements
   end
 
   def agm_requirements_complete?
-    missing_agm_items.empty?
+    missing_meeting_requirements.empty?
   end
 
   def annual_report_document_attached?
@@ -109,6 +111,10 @@ class Meeting < ApplicationRecord
 
   def document_pack
     document_links.latest.includes(document: [ :document_type, :document_category, current_version: { file_attachment: :blob } ])
+  end
+
+  def visible_document_pack_for(member)
+    document_pack.select { |document_link| document_link.document.visible_to?(member) }
   end
 
   def structured_minutes
@@ -133,8 +139,28 @@ class Meeting < ApplicationRecord
       build_agm_checklist unless agm_checklist
     end
 
+    def requirement_satisfied?(requirement)
+      value = requirement.with_indifferent_access
+
+      case value[:requirement_code]
+      when "annual_report", "financial_statements"
+        document_attached_for?(value[:document_type_code])
+      when "conflicts_summary"
+        conflicts_summary_generated?
+      else
+        false
+      end
+    end
+
     def document_attached_for?(document_type_code)
       documents.joins(:document_type).where(document_types: { code: document_type_code }).exists?
+    end
+
+    def meeting_kind_supported_by_rule_set
+      return if meeting_kind.blank?
+      return if organization.settings_resolver.meeting_type_options.map(&:last).include?(meeting_kind)
+
+      errors.add(:meeting_kind, "is not enabled by the active governance rules")
     end
 
     def group_belongs_to_same_organization

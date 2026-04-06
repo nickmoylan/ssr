@@ -1,7 +1,6 @@
 class Member < ApplicationRecord
   belongs_to :organization
-
-  has_secure_password
+  belongs_to :user, optional: true
 
   has_many :memberships, dependent: :destroy
   has_many :group_memberships, dependent: :destroy
@@ -119,19 +118,38 @@ class Member < ApplicationRecord
   end
 
   def can_manage_members?
-    active? && (officer? || (role_kinds & organization.settings_resolver.management_canonical_kinds).any?)
+    return false unless active?
+    return Current.organization_membership.can_manage_members? if Current.organization_membership&.organization_id == organization_id
+
+    officer? || (role_kinds & organization.settings_resolver.management_canonical_kinds).any?
   end
 
   def can_manage_governance?
+    return false unless active?
+    return Current.organization_membership.can_manage_governance? if Current.organization_membership&.organization_id == organization_id
+
     can_manage_members?
   end
 
   def can_manage_communications?
+    return false unless active?
+    return Current.organization_membership.can_manage_communications? if Current.organization_membership&.organization_id == organization_id
+
     can_manage_members?
   end
 
   def can_manage_roster?
+    return false unless active?
+    return Current.organization_membership.can_manage_roster? if Current.organization_membership&.organization_id == organization_id
+
     can_manage_members?
+  end
+
+  def can_manage_documents?
+    return false unless active?
+    return Current.organization_membership.can_manage_documents? if Current.organization_membership&.organization_id == organization_id
+
+    can_manage_members? || can_manage_governance? || can_manage_communications? || can_manage_roster?
   end
 
   def assign_membership_class!(membership_class_id, starts_on: Date.current)

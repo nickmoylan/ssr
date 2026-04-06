@@ -15,7 +15,7 @@ class ComplianceFlowTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :unprocessable_entity
-    assert_includes response.body, "Current constitution"
+    assert_includes response.body, "Active constitution"
   end
 
   test "chair uploads constitution, reviews findings, and creates an action item" do
@@ -32,7 +32,8 @@ class ComplianceFlowTest < ActionDispatch::IntegrationTest
     end
 
     constitution_document = ConstitutionDocument.order(:id).last
-    assert_redirected_to constitution_document_path(constitution_document)
+    proposed_rule_set = organizations(:harbour).governance_rule_sets.where(constitution_document: constitution_document).latest.first
+    assert_redirected_to governance_rule_set_path(proposed_rule_set)
     assert_equal "complete", constitution_document.reload.extraction_status
     assert_equal 4, constitution_document.constitution_clauses.count
 
@@ -98,8 +99,52 @@ class ComplianceFlowTest < ActionDispatch::IntegrationTest
     post extract_clauses_constitution_document_path(constitution_document)
     assert_redirected_to constitution_document_path(constitution_document)
     assert_equal "complete", constitution_document.reload.extraction_status
+    assert_equal 1, organizations(:harbour).governance_rule_sets.where(constitution_document: constitution_document, active: false).count
 
     post refresh_findings_constitution_document_path(constitution_document)
     assert_redirected_to compliance_findings_path
+  end
+
+  test "compliance surfaces the active constitution separately from a pending upload" do
+    sign_in_as members(:chair)
+
+    active_constitution = organizations(:harbour).constitution_documents.create!(
+      version_label: "Active constitution 2025",
+      effective_on: Date.new(2025, 1, 1),
+      document: fixture_file_upload("constitution.txt", "text/plain")
+    )
+    organizations(:harbour).active_governance_rule_set.update!(constitution_document: active_constitution)
+
+    post constitution_documents_path, params: {
+      constitution_document: {
+        version_label: "Draft constitution 2026",
+        effective_on: "2026-01-01",
+        document: fixture_file_upload("constitution.txt", "text/plain")
+      }
+    }
+
+    get compliance_findings_path
+
+    assert_response :success
+    assert_includes response.body, "Active constitution"
+    assert_includes response.body, "Active constitution 2025"
+    assert_includes response.body, "Pending constitution review"
+    assert_includes response.body, "Draft constitution 2026"
+
+    get settings_compliance_path
+
+    assert_response :success
+    assert_includes response.body, "Active constitution 2025"
+    assert_includes response.body, "Draft constitution 2026"
+    assert_includes response.body, "waiting for rule review"
+  end
+
+  test "constitution upload form explains active versus pending behavior" do
+    sign_in_as members(:chair)
+
+    get compliance_findings_path
+
+    assert_response :success
+    assert_includes response.body, "only becomes active after its proposed rule set is confirmed"
   end
 end

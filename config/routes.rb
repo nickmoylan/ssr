@@ -1,5 +1,13 @@
 Rails.application.routes.draw do
+  resource :registration, only: %i[new create]
   resource :session, only: %i[new create destroy]
+  resource :onboarding, only: %i[show update]
+  resource :organization, only: :update
+  resources :organization_memberships, only: [] do
+    member do
+      patch :switch
+    end
+  end
   get "dashboard", to: "dashboard#show", as: :dashboard
   get "up" => "rails/health#show", as: :rails_health_check
 
@@ -21,6 +29,11 @@ Rails.application.routes.draw do
     end
 
     resources :constitution_clauses, path: "clauses", only: :show
+  end
+  resources :governance_rule_sets, only: %i[show update] do
+    member do
+      patch :activate
+    end
   end
   resources :clause_mappings, only: %i[create update]
   resources :compliance_findings, path: "compliance", only: %i[index show] do
@@ -147,6 +160,10 @@ Rails.application.routes.draw do
     resources :registered_office_records, path: "registered-offices", only: %i[create edit update]
     resources :contact_person_records, path: "contact-people", only: %i[create edit update]
     resource :integrations, only: %i[show update]
+    resource :xero_connection, only: :destroy, controller: :xero_connection do
+      post :connect
+      get :callback
+    end
     resource :ai, only: %i[show update], controller: :ai
     resource :compliance, only: %i[show update], controller: :compliance
     resources :system_errors, path: "errors", only: %i[index show update]

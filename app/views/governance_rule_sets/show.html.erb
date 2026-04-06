@@ -1,0 +1,145 @@
+<% page_title "Rule review" %>
+
+<%= render "shared/page_header",
+  eyebrow: "Constitution rules",
+  title: @governance_rule_set.version_label,
+  description: "Review the proposed rules, adjust any values, then confirm and activate the rule set for #{current_organization.name}.",
+  icon: :scale,
+  actions: (@governance_rule_set.editable? ? button_to("Confirm and activate", activate_governance_rule_set_path(@governance_rule_set), method: :patch, class: "btn-primary") : nil) %>
+
+<div class="space-y-6">
+  <section class="app-card p-6">
+    <div class="grid gap-4 md:grid-cols-4">
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Derived</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= l(@governance_rule_set.derived_on, format: :long) %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Rules</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @rules.count %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Linked constitution</p>
+        <p class="mt-3 text-base font-semibold text-slate-900"><%= @governance_rule_set.constitution_document&.version_label || "Manual import" %></p>
+      </div>
+      <div class="subtle-panel px-4 py-4">
+        <p class="detail-label">Status</p>
+        <div class="mt-3"><%= status_badge(@governance_rule_set.active? ? "Active" : "Proposed", @governance_rule_set.active? ? :green : :amber) %></div>
+      </div>
+    </div>
+  </section>
+
+  <%= render "shared/form_errors", record: @governance_rule_set %>
+
+  <% if @governance_rule_set.active? %>
+    <section class="app-card border border-blue-200 bg-blue-50/70 p-5">
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <p class="text-sm font-semibold text-blue-900">This rule set is active</p>
+          <p class="mt-1 text-sm text-blue-800">Active rule sets are read-only so live organization behavior stays versioned and reviewable. Upload a new constitution to derive a replacement proposal.</p>
+        </div>
+        <% if @governance_rule_set.constitution_document.present? %>
+          <%= link_to "Open constitution", constitution_document_path(@governance_rule_set.constitution_document), class: "btn-secondary whitespace-nowrap" %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <% if @governance_rule_set.editable? %>
+    <%= form_with url: governance_rule_set_path(@governance_rule_set), method: :patch, class: "app-card" do %>
+      <div class="table-meta-row">
+        <p class="table-title">Review proposed rules</p>
+        <p class="table-subtitle">Edit values directly when the constitution needs a more precise interpretation. Saving here does not activate the rule set.</p>
+      </div>
+
+      <div class="divide-y divide-slate-200">
+        <% @rules.each do |rule| %>
+          <div class="px-5 py-5">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div class="min-w-0 lg:max-w-sm">
+                <div class="flex flex-wrap items-center gap-2">
+                  <%= status_badge rule.rule_type.humanize, :blue %>
+                  <%= status_badge rule.status.humanize, tone_for_status(rule.status) %>
+                </div>
+                <p class="mt-3 text-sm font-semibold text-slate-900"><%= rule.code.humanize %></p>
+                <p class="mt-1 text-sm text-slate-500">
+                  <% if rule.source_clause %>
+                    From <%= link_to "clause #{rule.source_clause.clause_number}", constitution_document_constitution_clause_path(rule.source_clause.constitution_document, rule.source_clause), class: "font-medium text-blue-700 hover:text-blue-800" %>
+                  <% else %>
+                    Derived from baseline governance defaults.
+                  <% end %>
+                </p>
+              </div>
+
+              <div class="grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr),minmax(0,1.1fr),14rem]">
+                <div>
+                  <%= label_tag "governance_rules_#{rule.id}_title", "Title", class: "label" %>
+                  <%= text_field_tag "governance_rules[#{rule.id}][title]", rule.title, class: form_field_classes %>
+                </div>
+                <div>
+                  <%= label_tag "governance_rules_#{rule.id}_value_json", "Rule data", class: "label" %>
+                  <%= text_area_tag "governance_rules[#{rule.id}][value_json]", rule.pretty_value_json, rows: 5, class: form_field_classes %>
+                </div>
+                <div>
+                  <%= label_tag "governance_rules_#{rule.id}_status", "Review state", class: "label" %>
+                  <%= select_tag "governance_rules[#{rule.id}][status]",
+                    options_for_select(GovernanceRule::STATUSES.map { |status| [ status.humanize, status ] }, rule.status),
+                    class: form_field_classes %>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+
+      <div class="border-t border-slate-200 px-5 py-4 text-right">
+        <%= submit_tag "Save review", class: "btn-secondary" %>
+      </div>
+    <% end %>
+  <% else %>
+    <section class="app-card">
+      <div class="table-meta-row">
+        <p class="table-title">Active rules</p>
+        <p class="table-subtitle">These confirmed rules are currently driving workflow behavior for <%= current_organization.name %>.</p>
+      </div>
+
+      <div class="divide-y divide-slate-200">
+        <% @rules.each do |rule| %>
+          <div class="px-5 py-5">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div class="min-w-0 lg:max-w-sm">
+                <div class="flex flex-wrap items-center gap-2">
+                  <%= status_badge rule.rule_type.humanize, :blue %>
+                  <%= status_badge rule.status.humanize, tone_for_status(rule.status) %>
+                </div>
+                <p class="mt-3 text-sm font-semibold text-slate-900"><%= rule.code.humanize %></p>
+                <p class="mt-1 text-sm text-slate-500">
+                  <% if rule.source_clause %>
+                    From <%= link_to "clause #{rule.source_clause.clause_number}", constitution_document_constitution_clause_path(rule.source_clause.constitution_document, rule.source_clause), class: "font-medium text-blue-700 hover:text-blue-800" %>
+                  <% else %>
+                    Derived from baseline governance defaults.
+                  <% end %>
+                </p>
+              </div>
+
+              <div class="grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr),minmax(0,1.1fr),14rem]">
+                <div>
+                  <p class="label">Title</p>
+                  <div class="mt-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800"><%= rule.title %></div>
+                </div>
+                <div>
+                  <p class="label">Rule data</p>
+                  <pre class="mt-2 overflow-x-auto rounded-2xl border border-slate-200 bg-slate-950 px-4 py-3 text-xs leading-6 text-slate-100"><%= rule.pretty_value_json %></pre>
+                </div>
+                <div>
+                  <p class="label">Review state</p>
+                  <div class="mt-2"><%= status_badge rule.status.humanize, tone_for_status(rule.status) %></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>

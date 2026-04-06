@@ -1,0 +1,222 @@
+committee_meeting_type:
+  governance_rule_set: harbour_active_rules
+  rule_type: meeting_type
+  code: committee
+  title: Committee meeting
+  value_json:
+    label: Committee meeting
+    meeting_kind: committee
+    default: true
+  confidence: 0.9
+  status: confirmed
+
+agm_meeting_type:
+  governance_rule_set: harbour_active_rules
+  rule_type: meeting_type
+  code: agm
+  title: Annual general meeting
+  value_json:
+    label: Annual general meeting
+    meeting_kind: agm
+  confidence: 0.9
+  status: confirmed
+
+general_meeting_type:
+  governance_rule_set: harbour_active_rules
+  rule_type: meeting_type
+  code: general
+  title: General meeting
+  value_json:
+    label: General meeting
+    meeting_kind: general
+  confidence: 0.9
+  status: confirmed
+
+special_general_meeting_type:
+  governance_rule_set: harbour_active_rules
+  rule_type: meeting_type
+  code: special_general
+  title: Special general meeting
+  value_json:
+    label: Special general meeting
+    meeting_kind: special_general
+  confidence: 0.9
+  status: confirmed
+
+subcommittee_meeting_type:
+  governance_rule_set: harbour_active_rules
+  rule_type: meeting_type
+  code: subcommittee
+  title: Subcommittee meeting
+  value_json:
+    label: Subcommittee meeting
+    meeting_kind: subcommittee
+  confidence: 0.9
+  status: confirmed
+
+committee_quorum_rule:
+  governance_rule_set: harbour_active_rules
+  rule_type: quorum_rule
+  code: committee
+  title: Committee quorum
+  value_json:
+    meeting_kind: committee
+    count: 2
+  confidence: 0.9
+  status: confirmed
+
+general_quorum_rule:
+  governance_rule_set: harbour_active_rules
+  rule_type: quorum_rule
+  code: general
+  title: General meeting quorum
+  value_json:
+    meeting_kind: general
+    count: 8
+  confidence: 0.9
+  status: confirmed
+
+agm_quorum_rule:
+  governance_rule_set: harbour_active_rules
+  rule_type: quorum_rule
+  code: agm
+  title: AGM quorum
+  value_json:
+    meeting_kind: agm
+    count: 8
+  confidence: 0.9
+  status: confirmed
+
+special_general_quorum_rule:
+  governance_rule_set: harbour_active_rules
+  rule_type: quorum_rule
+  code: special_general
+  title: Special general meeting quorum
+  value_json:
+    meeting_kind: special_general
+    count: 8
+  confidence: 0.9
+  status: confirmed
+
+subcommittee_quorum_rule:
+  governance_rule_set: harbour_active_rules
+  rule_type: quorum_rule
+  code: subcommittee
+  title: Subcommittee quorum
+  value_json:
+    meeting_kind: subcommittee
+    count: 2
+  confidence: 0.9
+  status: confirmed
+
+proxy_rule:
+  governance_rule_set: harbour_active_rules
+  rule_type: proxy_rule
+  code: proxy_access
+  title: Proxy attendance or voting
+  value_json:
+    meeting_kinds:
+      - agm
+      - general
+      - special_general
+    allowed: true
+  confidence: 0.8
+  status: confirmed
+
+voting_financial_rule:
+  governance_rule_set: harbour_active_rules
+  rule_type: membership_rule
+  code: voting_financial_required
+  title: Voting requires financial standing
+  value_json:
+    right_code: voting
+    financial_required: true
+  confidence: 0.8
+  status: confirmed
+
+office_financial_rule:
+  governance_rule_set: harbour_active_rules
+  rule_type: membership_rule
+  code: office_financial_required
+  title: Office requires financial standing
+  value_json:
+    right_code: office
+    financial_required: true
+  confidence: 0.8
+  status: confirmed
+
+committee_frequency_rule:
+  governance_rule_set: harbour_active_rules
+  rule_type: meeting_frequency_rule
+  code: committee
+  title: Committee meeting cadence
+  value_json:
+    meeting_kind: committee
+    frequency_days: 30
+  confidence: 0.8
+  status: confirmed
+
+agm_annual_report_requirement:
+  governance_rule_set: harbour_active_rules
+  rule_type: agenda_requirement
+  code: agm_annual_report
+  title: Attach the annual report
+  value_json:
+    meeting_kind: agm
+    requirement_code: annual_report
+    required: true
+    document_type_code: annual_report
+  confidence: 0.8
+  status: confirmed
+
+agm_financial_requirement:
+  governance_rule_set: harbour_active_rules
+  rule_type: agenda_requirement
+  code: agm_financial_statements
+  title: Attach the financial statements
+  value_json:
+    meeting_kind: agm
+    requirement_code: financial_statements
+    required: true
+    document_type_code: financial_report
+  confidence: 0.8
+  status: confirmed
+
+agm_conflicts_requirement:
+  governance_rule_set: harbour_active_rules
+  rule_type: agenda_requirement
+  code: agm_conflicts_summary
+  title: Generate the conflicts summary
+  value_json:
+    meeting_kind: agm
+    requirement_code: conflicts_summary
+    required: true
+  confidence: 0.8
+  status: confirmed
+
+required_officers_rule:
+  governance_rule_set: harbour_active_rules
+  rule_type: officer_requirement
+  code: required_officers
+  title: Required officers
+  value_json:
+    required_roles:
+      - president
+      - secretary
+      - treasurer
+  confidence: 0.8
+  status: confirmed
+
+decision_escalation_rule:
+  governance_rule_set: harbour_active_rules
+  rule_type: decision_escalation_rule
+  code: general_meeting
+  title: Escalate restricted decisions to a general meeting
+  value_json:
+    escalation_target: general_meeting
+    meeting_kinds:
+      - subcommittee
+    group_kinds:
+      - subcommittee
+  confidence: 0.8
+  status: confirmed

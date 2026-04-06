@@ -1,0 +1,96 @@
+<% page_title "Create your organisation" %>
+
+<div class="space-y-6">
+  <section class="app-card overflow-hidden">
+    <div class="bg-slate-900 px-8 py-8 text-white">
+      <p class="text-xs font-semibold uppercase tracking-[0.24em] text-sky-300">Governance SaaS</p>
+      <h1 class="mt-3 text-3xl font-semibold tracking-tight">Start a new organisation workspace</h1>
+      <p class="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Create the first admin account, add the organisation, then upload a constitution and confirm the rules before anyone starts using governance workflows.</p>
+    </div>
+
+    <div class="px-8 py-8">
+      <div class="grid gap-8 lg:grid-cols-[1.1fr,0.9fr]">
+        <div>
+          <%= render "shared/form_errors", record: @user %>
+          <%= render "shared/form_errors", record: @organization %>
+
+          <%= form_with url: registration_path, class: "space-y-6" do %>
+            <section class="section-card">
+              <div class="form-section-header">
+                <h2 class="text-base font-semibold text-slate-900">Admin account</h2>
+                <p class="mt-1 text-sm text-slate-500">This account becomes the first organisation admin and can invite or attach more people later.</p>
+              </div>
+              <div class="form-section-body grid gap-5 md:grid-cols-2">
+                <div class="md:col-span-2">
+                  <%= label_tag "user_name", "Full name", class: "label" %>
+                  <%= text_field_tag "user[name]", @user.name, id: "user_name", class: form_field_classes, required: true, placeholder: "Alex Morgan" %>
+                </div>
+                <div>
+                  <%= label_tag "user_email", "Email", class: "label" %>
+                  <%= email_field_tag "user[email]", @user.email, id: "user_email", class: form_field_classes, required: true, placeholder: "alex@example.org" %>
+                </div>
+                <div>
+                  <%= label_tag "user_password", "Password", class: "label" %>
+                  <%= password_field_tag "user[password]", nil, id: "user_password", class: form_field_classes, required: true %>
+                </div>
+                <div class="md:col-span-2">
+                  <%= label_tag "user_password_confirmation", "Confirm password", class: "label" %>
+                  <%= password_field_tag "user[password_confirmation]", nil, id: "user_password_confirmation", class: form_field_classes, required: true %>
+                </div>
+              </div>
+            </section>
+
+            <section class="section-card">
+              <div class="form-section-header">
+                <h2 class="text-base font-semibold text-slate-900">Organisation</h2>
+                <p class="mt-1 text-sm text-slate-500">These details shape the workspace, emails, and onboarding defaults from day one.</p>
+              </div>
+              <div class="form-section-body grid gap-5 md:grid-cols-2">
+                <div>
+                  <%= label_tag "organization_name", "Display name", class: "label" %>
+                  <%= text_field_tag "organization[name]", @organization.name, id: "organization_name", class: form_field_classes, required: true, placeholder: "Community Arts Trust" %>
+                </div>
+                <div>
+                  <%= label_tag "organization_legal_name", "Legal name", class: "label" %>
+                  <%= text_field_tag "organization[legal_name]", @organization.legal_name, id: "organization_legal_name", class: form_field_classes, placeholder: "Community Arts Trust Incorporated" %>
+                </div>
+                <div>
+                  <%= label_tag "organization_slug", "Workspace slug", class: "label" %>
+                  <%= text_field_tag "organization[slug]", @organization.slug, id: "organization_slug", class: form_field_classes, required: true, placeholder: "community-arts-trust" %>
+                </div>
+                <div>
+                  <%= label_tag "organization_timezone", "Timezone", class: "label" %>
+                  <%= time_zone_select "organization", "timezone", nil, {}, id: "organization_timezone", class: form_field_classes %>
+                </div>
+                <div>
+                  <%= label_tag "organization_primary_contact_email", "Primary contact email", class: "label" %>
+                  <%= email_field_tag "organization[primary_contact_email]", @organization.primary_contact_email, id: "organization_primary_contact_email", class: form_field_classes, placeholder: "admin@example.org" %>
+                </div>
+                <div>
+                  <%= label_tag "organization_primary_contact_phone", "Primary contact phone", class: "label" %>
+                  <%= telephone_field_tag "organization[primary_contact_phone]", @organization.primary_contact_phone, id: "organization_primary_contact_phone", class: form_field_classes, placeholder: "+64 21 555 0101" %>
+                </div>
+              </div>
+              <div class="form-section-footer">
+                <%= link_to "Sign in instead", new_session_path, class: "btn-secondary" %>
+                <%= submit_tag "Create organisation", class: "btn-primary" %>
+              </div>
+            </section>
+          <% end %>
+        </div>
+
+        <aside class="space-y-4">
+          <div class="app-card p-6">
+            <p class="detail-label">What happens next</p>
+            <ol class="mt-4 space-y-3 text-sm text-slate-600">
+              <li>1. Your workspace and admin account are created.</li>
+              <li>2. You upload the constitution and extract clauses.</li>
+              <li>3. The system proposes governance rules for review.</li>
+              <li>4. You confirm the active rule set and start operating.</li>
+            </ol>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>

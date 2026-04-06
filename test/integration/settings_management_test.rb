@@ -305,6 +305,53 @@ class SettingsManagementTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "communications.update_delivery"
   end
 
+  test "tenant error views do not expose global system errors" do
+    sign_in_as members(:chair)
+
+    global_error = SystemError.create!(
+      environment: Rails.env,
+      severity: "error",
+      module_name: "platform.jobs",
+      error_class: "RuntimeError",
+      message: "Global failure",
+      fingerprint: "global-failure",
+      status: "open",
+      first_seen_at: Time.current,
+      last_seen_at: Time.current,
+      occurrences_count: 1
+    )
+
+    get settings_system_errors_path
+
+    assert_response :success
+    refute_includes response.body, "Global failure"
+
+    get settings_system_error_path(global_error)
+    assert_response :not_found
+  end
+
+  test "settings overview does not summarize global system errors" do
+    sign_in_as members(:chair)
+
+    SystemError.create!(
+      environment: Rails.env,
+      severity: "error",
+      module_name: "platform.jobs",
+      error_class: "RuntimeError",
+      message: "Global overview failure",
+      fingerprint: "global-overview-failure",
+      status: "open",
+      first_seen_at: Time.current,
+      last_seen_at: Time.current,
+      occurrences_count: 1
+    )
+
+    get settings_root_path
+
+    assert_response :success
+    refute_includes response.body, "Global overview failure"
+  end
+
   test "jobs views only show jobs for the current organisation" do
     sign_in_as members(:chair)
 
@@ -318,9 +365,7 @@ class SettingsManagementTest < ActionDispatch::IntegrationTest
       first_name: "Tui",
       last_name: "West",
       email: "chair@southcoastvolunteers.org.nz",
-      status: "active",
-      password: "password123",
-      password_confirmation: "password123"
+      status: "active"
     )
 
     Settings::SendTestEmailJob.perform_later(
@@ -420,7 +465,7 @@ class SettingsManagementTest < ActionDispatch::IntegrationTest
   test "xero only shows connected when a usable authenticated connection exists" do
     sign_in_as members(:chair)
 
-    with_env("XERO_CLIENT_ID" => "client-id", "XERO_CLIENT_SECRET" => "client-secret") do
+    with_env("XERO_CLIENT_ID" => "client-id", "XERO_CLIENT_SECRET" => "client-secret", "XERO_REDIRECT_URI" => "https://example.org/settings/xero_connection/callback") do
       organizations(:harbour).xero_connections.create!(
         tenant_id: "tenant-123",
         tenant_name: "Harbour Books",
@@ -445,7 +490,7 @@ class SettingsManagementTest < ActionDispatch::IntegrationTest
   test "xero stays disconnected when the stored token payload cannot be decrypted" do
     sign_in_as members(:chair)
 
-    with_env("XERO_CLIENT_ID" => "client-id", "XERO_CLIENT_SECRET" => "client-secret") do
+    with_env("XERO_CLIENT_ID" => "client-id", "XERO_CLIENT_SECRET" => "client-secret", "XERO_REDIRECT_URI" => "https://example.org/settings/xero_connection/callback") do
       organizations(:harbour).xero_connections.create!(
         tenant_id: "tenant-123",
         tenant_name: "Harbour Books",
@@ -468,8 +513,169 @@ class SettingsManagementTest < ActionDispatch::IntegrationTest
       get settings_integrations_path
 
       assert_response :success
-    assert_includes response.body, "Client credentials are not configured."
-    refute_includes response.body, "Client credentials are present."
+      assert_includes response.body, "Missing client secret and redirect uri."
+      refute_includes response.body, "OAuth client, redirect URI, and scopes are configured."
+    end
+  end
+
+  test "xero connect redirects through the gem-backed authorization flow" do
+    sign_in_as members(:chair)
+
+    fake_client = Struct.new(:authorization_url) do
+      def authorization_url
+        "https://login.xero.test/authorize"
+      end
+    end.new
+
+    with_env("XERO_CLIENT_ID" => "client-id", "XERO_CLIENT_SECRET" => "client-secret", "XERO_REDIRECT_URI" => "https://example.org/settings/xero_connection/callback") do
+      with_stubbed_singleton_method(SecureRandom, :hex, ->(*) { "known-state" }) do
+        with_stubbed_singleton_method(Xero::Client, :new, ->(*) { fake_client }) do
+          post connect_settings_xero_connection_path
+        end
+      end
+
+      assert_redirected_to "https://login.xero.test/authorize"
+    end
+  end
+
+  test "xero callback stores the returned tenant and token set" do
+    sign_in_as members(:chair)
+
+    fake_client = Class.new do
+      def authorization_url
+        "https://login.xero.test/authorize"
+      end
+
+      def token_set_from_callback(_params)
+        {
+          "access_token" => "access-token",
+          "refresh_token" => "refresh-token",
+          "expires_in" => 1800,
+          "scope" => "openid profile email accounting.transactions offline_access"
+        }
+      end
+
+      def latest_tenant(token_set:)
+        {
+          "tenant_id" => "tenant-123",
+          "tenant_name" => "Harbour Books"
+        }
+      end
+    end.new
+
+    with_env("XERO_CLIENT_ID" => "client-id", "XERO_CLIENT_SECRET" => "client-secret", "XERO_REDIRECT_URI" => "https://example.org/settings/xero_connection/callback") do
+      with_stubbed_singleton_method(SecureRandom, :hex, ->(*) { "known-state" }) do
+        with_stubbed_singleton_method(Xero::Client, :new, ->(*) { fake_client }) do
+          post connect_settings_xero_connection_path
+          get callback_settings_xero_connection_path, params: { state: "known-state", code: "oauth-code" }
+        end
+      end
+
+      assert_redirected_to settings_integrations_path
+      follow_redirect!
+      assert_includes response.body, "Xero connected."
+
+      connection = organizations(:harbour).xero_connections.active.latest.first
+      assert_equal "tenant-123", connection.tenant_id
+      assert_equal "Harbour Books", connection.tenant_name
+      assert_equal "access-token", connection.access_token
+      assert_includes connection.scope_list, "accounting.transactions"
+    end
+  end
+
+  test "xero callback reconnects the workspace that started oauth even after org switching" do
+    sign_in_as members(:chair)
+
+    second_org = Organization.create!(
+      name: "Coastal Finance Club",
+      legal_name: "Coastal Finance Club Incorporated",
+      slug: "coastal-finance-club",
+      timezone: "Pacific/Auckland",
+      primary_contact_email: "admin@coastalfinance.example.org"
+    )
+    second_member = second_org.members.create!(
+      user: users(:chair_user),
+      first_name: "Mere",
+      last_name: "Rangi",
+      email: "mere+coastal-finance@example.org",
+      status: "active",
+      financial_status: "financial"
+    )
+    second_membership = users(:chair_user).organization_memberships.create!(
+      organization: second_org,
+      member: second_member,
+      role: "org_admin",
+      active: true,
+      invited_at: Time.current,
+      accepted_at: Time.current
+    )
+
+    fake_client = Class.new do
+      def authorization_url
+        "https://login.xero.test/authorize"
+      end
+
+      def token_set_from_callback(_params)
+        {
+          "access_token" => "access-token",
+          "refresh_token" => "refresh-token",
+          "expires_in" => 1800,
+          "scope" => "openid profile email accounting.transactions offline_access"
+        }
+      end
+
+      def latest_tenant(token_set:)
+        {
+          "tenant_id" => "tenant-harbour",
+          "tenant_name" => "Harbour Books"
+        }
+      end
+    end.new
+
+    with_env("XERO_CLIENT_ID" => "client-id", "XERO_CLIENT_SECRET" => "client-secret", "XERO_REDIRECT_URI" => "https://example.org/settings/xero_connection/callback") do
+      with_stubbed_singleton_method(SecureRandom, :hex, ->(*) { "known-state" }) do
+        with_stubbed_singleton_method(Xero::Client, :new, ->(*) { fake_client }) do
+          post connect_settings_xero_connection_path
+          patch switch_organization_membership_path(second_membership)
+          get callback_settings_xero_connection_path, params: { state: "known-state", code: "oauth-code" }
+        end
+      end
+
+      assert_redirected_to settings_integrations_path
+      assert_equal organizations(:harbour).id, session[:organization_membership_id] && OrganizationMembership.find(session[:organization_membership_id]).organization_id
+      assert organizations(:harbour).xero_connections.active.exists?(tenant_id: "tenant-harbour")
+      assert_not second_org.xero_connections.active.exists?
+    end
+  end
+
+  test "xero disconnect revokes tokens and marks the connection disconnected" do
+    sign_in_as members(:chair)
+
+    connection = organizations(:harbour).xero_connections.create!(
+      tenant_id: "tenant-123",
+      tenant_name: "Harbour Books",
+      connected_at: Time.current
+    )
+    connection.store_tokens!(access_token: "access", refresh_token: "refresh", expires_at: 2.hours.from_now)
+
+    fake_client = Class.new do
+      attr_reader :revoked_token_set
+
+      def revoke(token_set:)
+        @revoked_token_set = token_set
+      end
+    end.new
+
+    with_env("XERO_CLIENT_ID" => "client-id", "XERO_CLIENT_SECRET" => "client-secret", "XERO_REDIRECT_URI" => "https://example.org/settings/xero_connection/callback") do
+      with_stubbed_singleton_method(Xero::Client, :new, ->(*) { fake_client }) do
+        delete settings_xero_connection_path
+      end
+
+      assert_redirected_to settings_integrations_path
+      assert_equal "access", fake_client.revoked_token_set["access_token"]
+      assert_not_nil connection.reload.disconnected_at
+      assert_equal({}, connection.token_set)
+      refute connection.connected?
     end
   end
 
@@ -482,6 +688,24 @@ class SettingsManagementTest < ActionDispatch::IntegrationTest
     ensure
       original&.each do |key, value|
         value.nil? ? ENV.delete(key) : ENV[key] = value
+      end
+    end
+
+    def with_stubbed_singleton_method(target, method_name, callable)
+      singleton = class << target
+        self
+      end
+      original_method = target.method(method_name) if target.respond_to?(method_name)
+
+      singleton.send(:define_method, method_name) do |*args, **kwargs, &block|
+        callable.call(*args, **kwargs, &block)
+      end
+      yield
+    ensure
+      if original_method
+        singleton.send(:define_method, method_name, original_method)
+      else
+        singleton.send(:remove_method, method_name)
       end
     end
 

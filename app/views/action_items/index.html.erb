@@ -5,7 +5,7 @@
   title: "Register",
   description: "Track the work that flows out of decisions and meetings, with clear ownership and due dates.",
   icon: :clipboard,
-  actions: link_to("Add action item", new_action_item_path, class: "btn-primary") %>
+  actions: (link_to("Add action item", new_action_item_path, class: "btn-primary") if can_create_action_item?) %>
 
 <% if @action_items.any? %>
   <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -113,5 +113,5 @@
     eyebrow: "Actions",
     title: "Create the first follow-up item",
     description: "Action tracking stays useful when the work is captured as soon as a decision is made.",
-    action: link_to("Add action item", new_action_item_path, class: "btn-primary") %>
+    action: (link_to("Add action item", new_action_item_path, class: "btn-primary") if can_create_action_item?) %>
 <% end %>

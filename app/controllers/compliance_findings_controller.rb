@@ -30,7 +30,9 @@ class ComplianceFindingsController < ApplicationController
 
     def load_compliance_dashboard
       @constitution_documents = current_organization.constitution_documents.includes(:constitution_clauses).reverse_chronologically
-      @current_constitution_document = current_organization.current_constitution_document
+      @active_constitution_document = current_organization.active_constitution_document
+      @latest_constitution_document = current_organization.latest_constitution_document
+      @pending_constitution_document = current_organization.pending_constitution_document
       @constitution_document = current_organization.constitution_documents.new(
         effective_on: Date.current,
         version_label: "Version #{Date.current}"

@@ -109,6 +109,43 @@ class AiAssistFlowTest < ActionDispatch::IntegrationTest
     assert ai_run.reload.accepted?
   end
 
+  test "communications editor can use ai to draft an update" do
+    communicator = create_management_member!(
+      email: "comms.editor@example.org",
+      role: "communications_editor",
+      first_name: "Piper",
+      last_name: "Reed"
+    )
+    sign_in_as communicator
+    enable_ai!(drafting: true)
+
+    writer = Object.new
+    def writer.call(prompt:, template_name:, audience_label:, publication_label:)
+      {
+        "title" => "Weekend update",
+        "subject" => "Weekend update",
+        "body" => "Volunteer briefing is locked in for Saturday morning.",
+        "audience_kind" => "all_members",
+        "group_id" => nil
+      }
+    end
+
+    with_stubbed_constructor(Ai::UpdateWriter, writer) do
+      assert_difference -> { AiRun.count } do
+        post ai_runs_path, params: {
+          assistant_name: "update_writer",
+          context_type: "Organization",
+          context_id: organizations(:harbour).id,
+          prompt: "Draft a short member update for the weekend briefing.",
+          template_name: "Weekend update",
+          audience_label: "Members"
+        }
+      end
+    end
+
+    assert_redirected_to ai_run_path(AiRun.order(:id).last)
+  end
+
   test "chair can review ai suggested constitution mappings before saving them" do
     sign_in_as members(:chair)
     enable_ai!(analysis: true)
@@ -229,6 +266,54 @@ class AiAssistFlowTest < ActionDispatch::IntegrationTest
     assert_equal "This document sets out the main roster briefing points for the next running day.", document.reload.summary
     assert_equal "Policy", document.document_type.name
     assert_equal 3, document.key_points_json.size
+  end
+
+  test "operations manager can run ai document summaries" do
+    manager = create_management_member!(
+      email: "ops.ai@example.org",
+      role: "operations_manager",
+      first_name: "Jules",
+      last_name: "North"
+    )
+    sign_in_as manager
+    enable_ai!(summaries: true)
+
+    post documents_path, params: {
+      document: {
+        title: "Boat ramp checklist",
+        description: "Operations checklist for ramp setup.",
+        document_type_id: document_types(:general).id,
+        document_category_id: document_categories(:operations).id,
+        visibility: "members"
+      },
+      document_version: {
+        file: fixture_file_upload("constitution.txt", "text/plain"),
+        notes: "Checklist source"
+      }
+    }
+
+    document = Document.order(:id).last
+
+    summarizer = Object.new
+    def summarizer.call(document:)
+      {
+        "summary" => "This checklist covers setup and safety checks before the running day opens.",
+        "key_points" => [ "Check signage.", "Confirm volunteer coverage." ],
+        "document_type_id" => DocumentType.find_by!(code: "general").id.to_s
+      }
+    end
+
+    with_stubbed_constructor(Ai::DocumentSummarizer, summarizer) do
+      assert_difference -> { AiRun.count } do
+        post ai_runs_path, params: {
+          assistant_name: "document_summarizer",
+          context_type: "Document",
+          context_id: document.id
+        }
+      end
+    end
+
+    assert_redirected_to ai_run_path(AiRun.order(:id).last)
   end
 
   test "ai run is blocked with a clear message when the required capability is turned off" do
@@ -359,5 +444,35 @@ class AiAssistFlowTest < ActionDispatch::IntegrationTest
         summaries_enabled: summaries,
         analysis_enabled: analysis
       )
+    end
+
+    def create_management_member!(email:, role:, first_name:, last_name:)
+      organization = organizations(:harbour)
+      user = User.create!(
+        email: email,
+        name: "#{first_name} #{last_name}",
+        password: "password123",
+        password_confirmation: "password123",
+        active: true
+      )
+      member = organization.members.create!(
+        user: user,
+        first_name: first_name,
+        last_name: last_name,
+        email: email,
+        status: "active",
+        financial_status: "financial",
+        notes: "#{role.humanize} fixture for AI permissions."
+      )
+      user.organization_memberships.create!(
+        organization: organization,
+        member: member,
+        role: role,
+        active: true,
+        invited_at: Time.current,
+        accepted_at: Time.current
+      )
+
+      member
     end
 end

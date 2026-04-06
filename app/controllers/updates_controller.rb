@@ -1,13 +1,15 @@
 class UpdatesController < ApplicationController
   before_action :set_update, only: %i[show edit update preview publish]
   before_action :prepare_form_collections, only: %i[new create edit update]
-  before_action :require_communications_management!, except: %i[index show preview]
+  before_action :require_communications_management!, except: %i[index show]
   before_action :ensure_editable!, only: %i[edit update publish]
 
   def index
-    @updates = current_organization.updates
+    @updates = available_updates
       .includes(:publisher, :communication_template, :update_audiences, :update_deliveries)
       .reverse_chronologically
+    @draft_update_count = can_manage_communications? ? current_organization.updates.draft.count : nil
+    @published_update_count = available_updates.published.count
     @last_sent_update = current_organization.last_sent_update
     @stale_updates = current_organization.update_stale?
   end
@@ -62,7 +64,7 @@ class UpdatesController < ApplicationController
 
   private
     def set_update
-      @update = current_organization.updates
+      @update = available_updates
         .includes(:publisher, :communication_template, :update_audiences, update_deliveries: :member)
         .find(params[:id])
     end
@@ -129,5 +131,9 @@ class UpdatesController < ApplicationController
       return if @update.draft?
 
       redirect_to @update, alert: "Published updates cannot be changed."
+    end
+
+    def available_updates
+      can_manage_communications? ? current_organization.updates : current_organization.updates.published
     end
 end

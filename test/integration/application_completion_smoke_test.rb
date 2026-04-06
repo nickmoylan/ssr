@@ -53,6 +53,8 @@ class ApplicationCompletionSmokeTest < ActionDispatch::IntegrationTest
       assert_response :success, "expected #{path} to render successfully"
       assert_includes response.body, marker, "expected #{path} to include #{marker.inspect}" if marker.present?
       assert_includes response.body, "Sign out", "expected #{path} to render inside the main application shell"
+      assert_includes response.body, "mobile-navigation-drawer", "expected #{path} to keep the mobile navigation drawer available"
+      assert_includes response.body, "Open navigation", "expected #{path} to keep the mobile navigation trigger available"
     end
   end
 

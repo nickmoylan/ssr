@@ -13,6 +13,19 @@ class OrganizationTest < ActiveSupport::TestCase
     assert_equal OperationalRoleDefinition::DEFAULTS.map { |role| role[:name] }, organization.operational_role_definitions.ordered.pluck(:name)
   end
 
+  test "creating an organization provisions core membership classes role definitions and groups" do
+    organization = Organization.create!(
+      name: "South Harbour Volunteers",
+      slug: "south-harbour-volunteers",
+      timezone: "Pacific/Auckland",
+      primary_contact_email: "admin@southharbourvolunteers.org.nz"
+    )
+
+    assert_equal MembershipClass::DEFAULTS.map { |membership_class| membership_class[:code] }, organization.membership_classes.ordered.pluck(:code)
+    assert_equal RoleDefinition::DEFAULTS.map { |role_definition| role_definition[:code] }, organization.role_definitions.ordered.pluck(:code)
+    assert_equal Group::DEFAULTS.map { |group| group[:code] }, organization.groups.ordered.pluck(:code)
+  end
+
   test "creating an organization provisions the annual report document type" do
     organization = Organization.create!(
       name: "East Harbour Volunteers",

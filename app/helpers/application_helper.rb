@@ -19,8 +19,8 @@ module ApplicationHelper
           NavItem.new("Actions", action_items_path, /\A\/action_items/, :clipboard),
           NavItem.new("Meetings", meetings_path, /\A\/meetings/, :calendar),
           NavItem.new("Info requests", information_requests_path, /\A\/information_requests/, :mail),
-          NavItem.new("Compliance", compliance_findings_path, /\A\/(compliance|constitution_documents|disputes|interests|filings|officer_appointments)/, :document_search)
-        ]
+          (NavItem.new("Compliance", compliance_findings_path, /\A\/(compliance|constitution_documents|disputes|interests|filings|officer_appointments)/, :document_search) if can_view_compliance?)
+        ].compact
       ),
       NavSection.new(
         "Communications",
@@ -49,10 +49,10 @@ module ApplicationHelper
       NavSection.new(
         "Administration",
         [
-          NavItem.new("Settings", settings_root_path, /\A\/settings/, :settings)
-        ]
+          (NavItem.new("Settings", settings_root_path, /\A\/settings/, :settings) if can_view_settings?)
+        ].compact
       )
-    ]
+    ].reject { |section| section.items.empty? }
   end
 
   def settings_nav_items
@@ -197,7 +197,7 @@ module ApplicationHelper
   end
 
   def meeting_kind_options
-    Meeting::KINDS.map { |meeting_kind| [ meeting_kind.humanize, meeting_kind ] }
+    settings_resolver&.meeting_type_options || Meeting::KINDS.map { |meeting_kind| [ meeting_kind.humanize, meeting_kind ] }
   end
 
   def financial_status_options
@@ -310,7 +310,8 @@ module ApplicationHelper
   end
 
   def page_title(title)
-    content_for :title, "#{title} | SSR"
+    application_name = settings_resolver&.short_label.presence || current_organization&.name.presence || "Governance OS"
+    content_for :title, "#{title} | #{application_name}"
   end
 
   def settings_shell(active_tab:, title:, description:, icon: :settings, actions: nil, &block)

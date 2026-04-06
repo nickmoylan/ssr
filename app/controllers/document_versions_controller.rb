@@ -1,5 +1,5 @@
 class DocumentVersionsController < ApplicationController
-  before_action :require_people_management!
+  before_action :require_document_management!
   before_action :set_document
 
   def create

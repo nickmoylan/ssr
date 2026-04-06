@@ -1,6 +1,6 @@
 module Settings
   class BaseController < ApplicationController
-    before_action :require_people_management!
+    before_action :require_settings_management!
 
     private
       def settings_record(record_name)

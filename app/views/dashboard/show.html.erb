@@ -6,94 +6,94 @@
   description: "Keep the organisation focused on overdue follow-up, pending decisions, and roster work that still needs attention.",
   icon: :dashboard %>
 
-<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-  <section class="metric-card">
+<div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Capture reviews</p>
       <%= ui_icon(:mic, classes: "size-4 text-blue-500") %>
     </div>
-    <p class="metric-value"><%= @pending_capture_reviews.size %></p>
-    <p class="mt-2 text-sm text-slate-500">Transcripts waiting to be reviewed and confirmed into structured records.</p>
+    <p class="metric-value-compact"><%= @pending_capture_reviews.size %></p>
+    <p class="metric-copy-compact">Transcripts waiting to be reviewed and confirmed into structured records.</p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Minutes awaiting approval</p>
       <%= ui_icon(:document, classes: "size-4 text-amber-500") %>
     </div>
-    <p class="metric-value"><%= @circulated_minute_records.size %></p>
-    <p class="mt-2 text-sm text-slate-500">Circulated minutes that still need formal approval from a later meeting.</p>
+    <p class="metric-value-compact"><%= @circulated_minute_records.size %></p>
+    <p class="metric-copy-compact">Circulated minutes that still need formal approval from a later meeting.</p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Unread notifications</p>
       <%= ui_icon(:bell, classes: "size-4 text-blue-500") %>
     </div>
-    <p class="metric-value"><%= @unread_notifications.size %></p>
-    <p class="mt-2 text-sm text-slate-500">Transcript updates, reminders, and approval requests still waiting for attention.</p>
+    <p class="metric-value-compact"><%= @unread_notifications.size %></p>
+    <p class="metric-copy-compact">Transcript updates, reminders, and approval requests still waiting for attention.</p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Overdue actions</p>
       <%= ui_icon(:alert, classes: "size-4 text-rose-500") %>
     </div>
-    <p class="metric-value"><%= @overdue_actions.size %></p>
-    <p class="mt-2 text-sm text-slate-500">Past-due work requiring immediate follow-up.</p>
+    <p class="metric-value-compact"><%= @overdue_actions.size %></p>
+    <p class="metric-copy-compact">Past-due work requiring immediate follow-up.</p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Pending approvals</p>
       <%= ui_icon(:clock, classes: "size-4 text-amber-500") %>
     </div>
-    <p class="metric-value"><%= @pending_approvals.size %></p>
-    <p class="mt-2 text-sm text-slate-500">Decisions still waiting on named approvers.</p>
+    <p class="metric-value-compact"><%= @pending_approvals.size %></p>
+    <p class="metric-copy-compact">Decisions still waiting on named approvers.</p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Missing roles</p>
       <%= ui_icon(:badge, classes: "size-4 text-slate-500") %>
     </div>
-    <p class="metric-value"><%= @missing_roles.size %></p>
-    <p class="mt-2 text-sm text-slate-500">Required governance appointments still unfilled.</p>
+    <p class="metric-value-compact"><%= @missing_roles.size %></p>
+    <p class="metric-copy-compact">Required governance appointments still unfilled.</p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Upcoming roster events</p>
       <%= ui_icon(:calendar_check, classes: "size-4 text-blue-500") %>
     </div>
-    <p class="metric-value"><%= @upcoming_operational_events.size %></p>
-    <p class="mt-2 text-sm text-slate-500">Operational events still ahead that need roster attention.</p>
+    <p class="metric-value-compact"><%= @upcoming_operational_events.size %></p>
+    <p class="metric-copy-compact">Operational events still ahead that need roster attention.</p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Roster gaps</p>
       <%= ui_icon(:users, classes: "size-4 text-amber-500") %>
     </div>
-    <p class="metric-value"><%= @roster_gaps %></p>
-    <p class="mt-2 text-sm text-slate-500">Required roster positions still missing across upcoming events.</p>
+    <p class="metric-value-compact"><%= @roster_gaps %></p>
+    <p class="metric-copy-compact">Required roster positions still missing across upcoming events.</p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Missing responses</p>
       <%= ui_icon(:clock, classes: "size-4 text-amber-500") %>
     </div>
-    <p class="metric-value"><%= @roster_missing_responses %></p>
-    <p class="mt-2 text-sm text-slate-500">Availability replies still missing before assignments can be confirmed.</p>
+    <p class="metric-value-compact"><%= @roster_missing_responses %></p>
+    <p class="metric-copy-compact">Availability replies still missing before assignments can be confirmed.</p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Last update sent</p>
       <%= ui_icon(:megaphone, classes: "size-4 text-blue-500") %>
     </div>
-    <p class="mt-3 text-base font-semibold text-slate-900"><%= @last_sent_update ? @last_sent_update.published_at.to_date.to_fs(:long) : "No email sent yet" %></p>
-    <p class="mt-2 text-sm text-slate-500"><%= @last_sent_update&.title || "Publish and send the first #{settings_resolver.publication_label.downcase} to start the delivery record." %></p>
+    <p class="mt-2 text-sm font-semibold text-slate-900"><%= @last_sent_update ? @last_sent_update.published_at.to_date.to_fs(:long) : "No email sent yet" %></p>
+    <p class="metric-copy-compact"><%= @last_sent_update&.title || "Publish and send the first #{settings_resolver.publication_label.downcase} to start the delivery record." %></p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Compliance gaps</p>
       <%= ui_icon(:document_search, classes: "size-4 text-amber-500") %>
     </div>
-    <p class="metric-value"><%= @compliance_gap_count %></p>
-    <p class="mt-2 text-sm text-slate-500">
+    <p class="metric-value-compact"><%= @compliance_gap_count %></p>
+    <p class="metric-copy-compact">
       <% if @governance_review_due %>
         Governance review is overdue.
       <% elsif @governance_review_warning %>
@@ -103,37 +103,37 @@
       <% end %>
     </p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Open disputes</p>
       <%= ui_icon(:gavel, classes: "size-4 text-amber-500") %>
     </div>
-    <p class="metric-value"><%= @open_disputes.size %></p>
-    <p class="mt-2 text-sm text-slate-500">Formal disputes still in progress or waiting on response.</p>
+    <p class="metric-value-compact"><%= @open_disputes.size %></p>
+    <p class="metric-copy-compact">Formal disputes still in progress or waiting on response.</p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Active disclosures</p>
       <%= ui_icon(:balance, classes: "size-4 text-blue-500") %>
     </div>
-    <p class="metric-value"><%= @active_interest_disclosure_count %></p>
-    <p class="mt-2 text-sm text-slate-500">Interest disclosures currently active in the register.</p>
+    <p class="metric-value-compact"><%= @active_interest_disclosure_count %></p>
+    <p class="metric-copy-compact">Interest disclosures currently active in the register.</p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Due filings</p>
       <%= ui_icon(:file_stack, classes: "size-4 text-rose-500") %>
     </div>
-    <p class="metric-value"><%= @due_regulatory_filings.size %></p>
-    <p class="mt-2 text-sm text-slate-500">Annual returns or statements that currently need attention.</p>
+    <p class="metric-value-compact"><%= @due_regulatory_filings.size %></p>
+    <p class="metric-copy-compact">Annual returns or statements that currently need attention.</p>
   </section>
-  <section class="metric-card">
+  <section class="metric-card-compact">
     <div class="flex items-center justify-between gap-3">
       <p class="metric-label">Officer gaps</p>
       <%= ui_icon(:shield, classes: "size-4 text-amber-500") %>
     </div>
-    <p class="metric-value"><%= @officer_compliance_gap_count %></p>
-    <p class="mt-2 text-sm text-slate-500">Officer appointments still missing consent or eligibility detail.</p>
+    <p class="metric-value-compact"><%= @officer_compliance_gap_count %></p>
+    <p class="metric-copy-compact">Officer appointments still missing consent or eligibility detail.</p>
   </section>
 </div>
 
@@ -163,7 +163,7 @@
             <p class="font-medium text-slate-900">Approve minutes</p>
             <p class="mt-1 text-sm text-slate-500">Keep previous minutes moving through the formal approval path.</p>
           </div>
-          <% if @circulated_minute_records.first.present? %>
+          <% if can_manage_governance? && @circulated_minute_records.first.present? %>
             <%= link_to "Open next approval", @circulated_minute_records.first, class: "btn-secondary" %>
           <% else %>
             <%= status_badge "Nothing waiting", :green %>
@@ -174,7 +174,7 @@
             <p class="font-medium text-slate-900">Mark action done</p>
             <p class="mt-1 text-sm text-slate-500">Close completed follow-up from meeting capture without extra navigation.</p>
           </div>
-          <% if @overdue_actions.first.present? %>
+          <% if @overdue_actions.first.present? && can_manage_action_item?(@overdue_actions.first) %>
             <%= button_to "Complete next item", complete_action_item_path(@overdue_actions.first), method: :patch, class: "btn-secondary" %>
           <% else %>
             <%= status_badge "No overdue actions", :green %>
@@ -187,7 +187,7 @@
       <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p class="table-title">Overdue actions</p>
-          <p class="table-subtitle">The highest-priority follow-up items across the organisation.</p>
+          <p class="table-subtitle"><%= can_manage_governance? ? "The highest-priority follow-up items across the organisation." : "The highest-priority follow-up items currently assigned to you." %></p>
         </div>
         <div class="flex flex-wrap gap-2">
           <span class="toolbar-chip"><%= pluralize(@overdue_actions.size, "item") %></span>
@@ -235,7 +235,7 @@
       <div class="table-meta-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p class="table-title">Pending approvals</p>
-          <p class="table-subtitle">Real approval tasks tied to current governance decisions.</p>
+          <p class="table-subtitle"><%= can_manage_governance? ? "Real approval tasks tied to current governance decisions." : "Real approval tasks that are currently waiting on you." %></p>
         </div>
         <div class="flex flex-wrap gap-2">
           <span class="toolbar-chip"><%= pluralize(@pending_approvals.size, "approval") %></span>
@@ -252,8 +252,12 @@
                 <p class="mt-1 text-sm text-slate-500">Awaiting <%= approval.approver.name %></p>
               </div>
               <div class="flex gap-2">
-                <%= button_to "Approve", approve_decision_approval_path(approval), method: :patch, class: "btn-primary" %>
-                <%= button_to "Reject", reject_decision_approval_path(approval), method: :patch, class: "btn-secondary" %>
+                <% if can_respond_to_decision_approval?(approval) %>
+                  <%= button_to "Approve", approve_decision_approval_path(approval), method: :patch, class: "btn-primary" %>
+                  <%= button_to "Reject", reject_decision_approval_path(approval), method: :patch, class: "btn-secondary" %>
+                <% else %>
+                  <%= status_badge "Waiting", :amber %>
+                <% end %>
               </div>
             </div>
           <% end %>
@@ -533,7 +537,7 @@
           <p class="table-title">Statutory work</p>
           <p class="table-subtitle">The regulator-facing items that need action next.</p>
         </div>
-        <%= link_to "Open compliance", compliance_findings_path, class: "btn-secondary" %>
+        <%= link_to "Open compliance", compliance_findings_path, class: "btn-secondary" if can_view_compliance? %>
       </div>
       <div class="p-4 space-y-3">
         <div class="subtle-panel px-4 py-4">
@@ -586,7 +590,7 @@
           <p class="table-title">Governance summary</p>
           <p class="table-subtitle">Recent decisions, meetings, and actions without the noise.</p>
         </div>
-        <%= link_to "New meeting", new_meeting_path, class: "btn-primary" %>
+        <%= link_to "New meeting", new_meeting_path, class: "btn-primary" if can_create_meeting? %>
       </div>
       <div class="divide-y divide-slate-200">
         <% if @recent_decisions.any? || @recent_governance_meetings.any? || @recent_action_items.any? %>

@@ -40,7 +40,8 @@ class MeetingsController < ApplicationController
   end
 
   def new
-    @meeting = current_organization.meetings.new(held_on: Date.current, status: "scheduled", meeting_kind: "committee")
+    default_meeting_kind = settings_resolver.meeting_type_options.find { |(_label, value)| value == "committee" }&.last || settings_resolver.meeting_type_options.first&.last || "committee"
+    @meeting = current_organization.meetings.new(held_on: Date.current, status: "scheduled", meeting_kind: default_meeting_kind)
   end
 
   def create
@@ -89,7 +90,7 @@ class MeetingsController < ApplicationController
         *[
           @meeting.decisions.reverse_chronologically.map { |decision| [ "Decision · #{decision.title}", "Decision:#{decision.id}" ] },
           @meeting.action_items.alphabetically.map { |action_item| [ "Action item · #{action_item.title}", "ActionItem:#{action_item.id}" ] },
-          @meeting.documents.latest.map { |document| [ "Document · #{document.title}", "Document:#{document.id}" ] }
+          @meeting.documents.latest.select { |document| document.visible_to?(current_member) }.map { |document| [ "Document · #{document.title}", "Document:#{document.id}" ] }
         ].flatten(1)
       ]
     end

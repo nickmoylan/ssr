@@ -55,20 +55,13 @@ class MembersController < ApplicationController
           :phone,
           :status,
           :financial_status,
-          :notes,
-          :password,
-          :password_confirmation
+          :notes
         ]
       )
     end
 
     def filtered_member_params
-      member_params.tap do |attributes|
-        if attributes[:password].blank? && attributes[:password_confirmation].blank?
-          attributes.delete(:password)
-          attributes.delete(:password_confirmation)
-        end
-      end
+      member_params
     end
 
     def sync_member_relationships(member)

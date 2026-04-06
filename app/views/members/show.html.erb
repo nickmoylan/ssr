@@ -1,8 +1,10 @@
 <% page_title @member.name %>
 
 <% header_actions = capture do %>
-  <%= link_to "Edit member", edit_member_path(@member), class: "btn-primary" %>
-  <%= button_to "Archive member", member_path(@member), method: :delete, class: "btn-secondary" %>
+  <% if can_manage_people? %>
+    <%= link_to "Edit member", edit_member_path(@member), class: "btn-primary" %>
+    <%= button_to "Archive member", member_path(@member), method: :delete, class: "btn-secondary" %>
+  <% end %>
 <% end %>
 
 <%= render "shared/page_header",
@@ -135,6 +137,6 @@
 
   <%= render "shared/documents_panel",
     linkable: @member,
-    can_manage: current_member.can_manage_members?,
+    can_manage: can_manage_documents?,
     default_relationship: "attachment" %>
 </div>

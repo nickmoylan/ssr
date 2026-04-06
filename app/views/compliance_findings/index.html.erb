@@ -1,9 +1,11 @@
 <% page_title "Compliance" %>
 
 <% header_actions = capture do %>
-  <% if @current_constitution_document.present? %>
+  <% if @active_constitution_document.present? %>
     <%= button_to "Refresh findings", refresh_compliance_findings_path, method: :post, class: "btn-secondary" %>
-    <%= link_to "Open constitution", constitution_document_path(@current_constitution_document), class: "btn-secondary" %>
+    <%= link_to "Open active constitution", constitution_document_path(@active_constitution_document), class: "btn-secondary" %>
+  <% elsif @latest_constitution_document.present? %>
+    <%= link_to "Open latest upload", constitution_document_path(@latest_constitution_document), class: "btn-secondary" %>
   <% end %>
 <% end %>
 
@@ -18,49 +20,68 @@
   <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
     <section class="app-card">
       <div class="table-meta-row">
-        <p class="table-title">Current constitution</p>
-        <p class="table-subtitle">Keep one current document on file and extract its clauses into records that can be reviewed and mapped.</p>
+        <p class="table-title">Active constitution</p>
+        <p class="table-subtitle">The active constitution is the one currently driving the confirmed governance rules and compliance behavior.</p>
       </div>
 
-      <% if @current_constitution_document.present? %>
+      <% if @active_constitution_document.present? %>
         <div class="grid gap-4 border-b border-slate-200 p-5 sm:grid-cols-3">
           <div class="subtle-panel px-4 py-4">
             <p class="detail-label">Version</p>
-            <p class="mt-3 text-base font-semibold text-slate-900"><%= @current_constitution_document.version_label %></p>
-            <p class="mt-1 text-sm text-slate-500">Effective <%= @current_constitution_document.effective_on.to_fs(:long) %></p>
+            <p class="mt-3 text-base font-semibold text-slate-900"><%= @active_constitution_document.version_label %></p>
+            <p class="mt-1 text-sm text-slate-500">Effective <%= @active_constitution_document.effective_on.to_fs(:long) %></p>
           </div>
           <div class="subtle-panel px-4 py-4">
             <p class="detail-label">Clauses</p>
-            <p class="mt-3 text-base font-semibold text-slate-900"><%= @current_constitution_document.constitution_clauses.count %></p>
-            <p class="mt-1 text-sm text-slate-500"><%= @current_constitution_document.extracted? ? "Extracted and reviewable" : "Waiting for extraction" %></p>
+            <p class="mt-3 text-base font-semibold text-slate-900"><%= @active_constitution_document.constitution_clauses.count %></p>
+            <p class="mt-1 text-sm text-slate-500"><%= @active_constitution_document.extracted? ? "Extracted and reviewable" : "Waiting for extraction" %></p>
           </div>
           <div class="subtle-panel px-4 py-4">
             <p class="detail-label">File</p>
-            <p class="mt-3 text-base font-semibold text-slate-900"><%= @current_constitution_document.filename %></p>
-            <p class="mt-1 text-sm text-slate-500"><%= status_badge(@current_constitution_document.extraction_status.humanize, tone_for_status(@current_constitution_document.extraction_status)) %></p>
+            <p class="mt-3 text-base font-semibold text-slate-900"><%= @active_constitution_document.filename %></p>
+            <p class="mt-1 text-sm text-slate-500"><%= status_badge(@active_constitution_document.extraction_status.humanize, tone_for_status(@active_constitution_document.extraction_status)) %></p>
           </div>
         </div>
         <div class="flex flex-wrap gap-3 border-b border-slate-200 px-5 py-4">
-          <%= button_to "Extract clauses again", extract_clauses_constitution_document_path(@current_constitution_document), method: :post, class: "btn-secondary" %>
-          <%= form_with url: ai_runs_path, class: "inline-flex" do %>
-            <%= hidden_field_tag :assistant_name, "constitution_mapper" %>
-            <%= hidden_field_tag :context_type, "ConstitutionDocument" %>
-            <%= hidden_field_tag :context_id, @current_constitution_document.id %>
-            <%= submit_tag "Suggest mappings", class: "btn-secondary" %>
+          <%= button_to "Extract clauses again", extract_clauses_constitution_document_path(@active_constitution_document), method: :post, class: "btn-secondary" %>
+          <% if can_use_ai_assistant?("constitution_mapper") %>
+            <%= form_with url: ai_runs_path, class: "inline-flex" do %>
+              <%= hidden_field_tag :assistant_name, "constitution_mapper" %>
+              <%= hidden_field_tag :context_type, "ConstitutionDocument" %>
+              <%= hidden_field_tag :context_id, @active_constitution_document.id %>
+              <%= submit_tag "Suggest mappings", class: "btn-secondary" %>
+            <% end %>
           <% end %>
-          <%= form_with url: ai_runs_path, class: "inline-flex" do %>
-            <%= hidden_field_tag :assistant_name, "compliance_analyzer" %>
-            <%= hidden_field_tag :context_type, "Organization" %>
-            <%= hidden_field_tag :context_id, current_organization.id %>
-            <%= submit_tag "Analyse compliance", class: "btn-primary" %>
+          <% if can_use_ai_assistant?("compliance_analyzer") %>
+            <%= form_with url: ai_runs_path, class: "inline-flex" do %>
+              <%= hidden_field_tag :assistant_name, "compliance_analyzer" %>
+              <%= hidden_field_tag :context_type, "Organization" %>
+              <%= hidden_field_tag :context_id, current_organization.id %>
+              <%= submit_tag "Analyse compliance", class: "btn-primary" %>
+            <% end %>
           <% end %>
         </div>
+        <% if @pending_constitution_document.present? %>
+          <div class="border-b border-slate-200 px-5 py-4">
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4">
+              <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <p class="text-sm font-semibold text-amber-900">Pending constitution review</p>
+                  <p class="mt-1 text-sm text-amber-800">
+                    <%= @pending_constitution_document.version_label %> has been uploaded, but it is not active until its proposed rule set is reviewed and confirmed.
+                  </p>
+                </div>
+                <%= link_to "Open pending upload", constitution_document_path(@pending_constitution_document), class: "btn-secondary" %>
+              </div>
+            </div>
+          </div>
+        <% end %>
       <% else %>
         <div class="p-6">
           <%= render "shared/empty_state",
             eyebrow: "Constitution",
-            title: "Upload the current constitution",
-            description: "The compliance matrix becomes useful once the organisation's constitution is stored and its clauses are extracted into records." %>
+            title: "Upload and confirm a constitution",
+            description: "The compliance matrix becomes authoritative once a constitution is uploaded, reviewed, and activated through the governance rule workflow." %>
         </div>
       <% end %>
 
@@ -68,7 +89,7 @@
         <%= render "constitution_documents/form",
           constitution_document: @constitution_document,
           url: constitution_documents_path,
-          submit_label: (@current_constitution_document.present? ? "Upload new version" : "Upload constitution") %>
+          submit_label: (@latest_constitution_document.present? ? "Upload new version" : "Upload constitution") %>
       </div>
     </section>
 

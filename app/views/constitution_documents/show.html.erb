@@ -14,6 +14,35 @@
   actions: header_actions %>
 
 <div class="space-y-6">
+  <section class="app-card">
+    <div class="table-meta-row flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p class="table-title">Governance rule sets</p>
+        <p class="table-subtitle">Derived rules stay proposed until an admin reviews and activates them. Only the active rule set drives live governance behaviour.</p>
+      </div>
+      <% if @governance_rule_sets.any? %>
+        <%= link_to "Review latest proposal", governance_rule_set_path(@governance_rule_sets.first), class: "btn-primary" %>
+      <% end %>
+    </div>
+    <% if @governance_rule_sets.any? %>
+      <div class="divide-y divide-slate-200">
+        <% @governance_rule_sets.each do |rule_set| %>
+          <%= link_to governance_rule_set_path(rule_set), class: "block px-5 py-4 transition hover:bg-slate-50" do %>
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-semibold text-slate-900"><%= rule_set.version_label %></p>
+                <p class="mt-1 text-sm text-slate-500"><%= pluralize(rule_set.governance_rules.count, "rule") %> · derived <%= l(rule_set.derived_on, format: :long) %></p>
+              </div>
+              <%= status_badge(rule_set.active? ? "Active" : "Proposed", rule_set.active? ? :green : :amber) %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="px-5 py-6 text-sm text-slate-500">No rule set has been derived from this constitution yet.</div>
+    <% end %>
+  </section>
+
   <section class="app-card p-6">
     <div class="grid gap-4 md:grid-cols-4">
       <div class="subtle-panel px-4 py-4">
@@ -42,11 +71,13 @@
         <p class="table-subtitle">Use assistive mapping only after the clauses are extracted. Nothing is saved until you confirm the result.</p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <%= form_with url: ai_runs_path, class: "inline-flex" do %>
-          <%= hidden_field_tag :assistant_name, "constitution_mapper" %>
-          <%= hidden_field_tag :context_type, "ConstitutionDocument" %>
-          <%= hidden_field_tag :context_id, @constitution_document.id %>
-          <%= submit_tag "Suggest mappings", class: "btn-secondary" %>
+        <% if can_use_ai_assistant?("constitution_mapper") %>
+          <%= form_with url: ai_runs_path, class: "inline-flex" do %>
+            <%= hidden_field_tag :assistant_name, "constitution_mapper" %>
+            <%= hidden_field_tag :context_type, "ConstitutionDocument" %>
+            <%= hidden_field_tag :context_id, @constitution_document.id %>
+            <%= submit_tag "Suggest mappings", class: "btn-secondary" %>
+          <% end %>
         <% end %>
       </div>
     </div>

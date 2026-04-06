@@ -25,6 +25,7 @@ class Update < ApplicationRecord
   validate :requires_an_explicit_audience
 
   scope :reverse_chronologically, -> { order(Arel.sql("COALESCE(published_at, created_at) DESC"), created_at: :desc) }
+  scope :draft, -> { where(status: "draft") }
   scope :published, -> { where(status: "published") }
   scope :sent_by_email, -> { published.where(delivery_channel: "email") }
 

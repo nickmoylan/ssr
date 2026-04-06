@@ -155,8 +155,17 @@ end
   )
 end
 
+chair_user = User.find_or_initialize_by(email: "chair@harbourvolunteers.org.nz")
+chair_user.update!(
+  name: "Mere Rangi",
+  password: "password123",
+  password_confirmation: "password123",
+  active: true
+)
+
 chair = organization.members.find_or_initialize_by(email: "chair@harbourvolunteers.org.nz")
 chair.update!(
+  user: chair_user,
   first_name: "Mere",
   last_name: "Rangi",
   phone: "021 555 0101",
@@ -166,13 +175,31 @@ chair.update!(
   notes: "Seeded administrator account for local development."
 )
 
+chair_membership = chair_user.organization_memberships.find_or_initialize_by(organization: organization)
+chair_membership.update!(
+  member: chair,
+  role: "org_admin",
+  active: true,
+  invited_at: chair_membership.invited_at || Time.current,
+  accepted_at: chair_membership.accepted_at || Time.current
+)
+
 chair.assign_membership_class!(organization.membership_classes.find_by!(name: "Full Member").id)
 chair.sync_group_memberships!([ organization.groups.find_by!(name: "Governance").id ])
 chair.sync_role_assignments!([ organization.role_definitions.find_by!(name: "Administrator").id ])
 chair.sync_officer_appointments!([ organization.role_definitions.find_by!(name: "Chair").id ])
 
+volunteer_user = User.find_or_initialize_by(email: "volunteer@harbourvolunteers.org.nz")
+volunteer_user.update!(
+  name: "Aroha Ngata",
+  password: "password123",
+  password_confirmation: "password123",
+  active: true
+)
+
 volunteer = organization.members.find_or_initialize_by(email: "volunteer@harbourvolunteers.org.nz")
 volunteer.update!(
+  user: volunteer_user,
   first_name: "Aroha",
   last_name: "Ngata",
   phone: "021 555 0102",
@@ -180,6 +207,15 @@ volunteer.update!(
   password: "password123",
   password_confirmation: "password123",
   notes: "Seeded volunteer account for roster and compliance demonstrations."
+)
+
+volunteer_membership = volunteer_user.organization_memberships.find_or_initialize_by(organization: organization)
+volunteer_membership.update!(
+  member: volunteer,
+  role: "member",
+  active: true,
+  invited_at: volunteer_membership.invited_at || Time.current,
+  accepted_at: volunteer_membership.accepted_at || Time.current
 )
 
 volunteer.assign_membership_class!(organization.membership_classes.find_by!(name: "Volunteer Member").id)
@@ -295,6 +331,9 @@ unless constitution_document.document.attached?
 end
 constitution_document.save!
 constitution_document.extract_clauses! unless constitution_document.extracted?
+
+proposed_rule_set = organization.governance_rule_sets.where(constitution_document: constitution_document).latest.first || GovernanceRuleSet.derive_for!(constitution_document)
+proposed_rule_set.confirm_and_activate! unless organization.active_governance_rule_set.present?
 
 {
   "1" => "constitution_purpose_clause",

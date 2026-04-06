@@ -5,7 +5,7 @@
   title: "Register",
   description: "Track the full approval path for decisions, whether they came from a meeting or an async committee process.",
   icon: :scale,
-  actions: link_to("Record decision", new_decision_path, class: "btn-primary") %>
+  actions: (link_to("Record decision", new_decision_path, class: "btn-primary") if can_create_decision?) %>
 
 <% if @decisions.any? %>
   <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -118,5 +118,5 @@
     eyebrow: "Decisions",
     title: "Capture the first formal decision",
     description: "Once decisions are recorded here, approvals and follow-up actions stay connected.",
-    action: link_to("Record decision", new_decision_path, class: "btn-primary") %>
+    action: (link_to("Record decision", new_decision_path, class: "btn-primary") if can_create_decision?) %>
 <% end %>

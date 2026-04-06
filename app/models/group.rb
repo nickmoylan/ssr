@@ -1,4 +1,23 @@
 class Group < ApplicationRecord
+  DEFAULTS = [
+    {
+      name: "Governance",
+      code: "governance",
+      kind: "committee",
+      subcommittee: false,
+      sort_order: 10,
+      description: "Primary governance and committee work."
+    },
+    {
+      name: "Operations",
+      code: "operations",
+      kind: "operations",
+      subcommittee: false,
+      sort_order: 20,
+      description: "Day-to-day operations and delivery work."
+    }
+  ].freeze
+
   belongs_to :organization
 
   has_many :group_memberships, dependent: :destroy
@@ -18,6 +37,14 @@ class Group < ApplicationRecord
 
   before_validation :default_active
   before_validation :normalize_code
+
+  def self.ensure_defaults_for!(organization)
+    DEFAULTS.each do |attributes|
+      group = organization.groups.find_or_initialize_by(code: attributes.fetch(:code))
+      group.assign_attributes(attributes)
+      group.save!
+    end
+  end
 
   private
     def default_active

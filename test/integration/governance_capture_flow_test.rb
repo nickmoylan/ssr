@@ -3,8 +3,9 @@ require "test_helper"
 class GovernanceCaptureFlowTest < ActionDispatch::IntegrationTest
   test "chair can create a synced capture session with raw notes" do
     sign_in_as members(:chair)
+    expected_notifications = organizations(:harbour).governance_notification_recipients.count
 
-    assert_difference -> { CaptureSession.count } => 1, -> { MeetingInput.count } => 1, -> { Notification.count } => 1 do
+    assert_difference -> { CaptureSession.count } => 1, -> { MeetingInput.count } => 1, -> { Notification.count } => expected_notifications do
       post capture_sessions_path, params: {
         capture_session: {
           title: "Saturday AGM capture",
@@ -142,7 +143,9 @@ class GovernanceCaptureFlowTest < ActionDispatch::IntegrationTest
       actions_text: "Action notes."
     )
 
-    assert_difference -> { Notification.count } => 1 do
+    expected_notifications = organizations(:harbour).governance_notification_recipients.count
+
+    assert_difference -> { Notification.count } => expected_notifications do
       patch circulate_minute_record_path(minute_record)
     end
 

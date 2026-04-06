@@ -7,22 +7,22 @@ class ConstitutionDocumentsController < ApplicationController
 
     if @constitution_document.save
       @constitution_document.extract_clauses!
+      @governance_rule_set = GovernanceRuleSet.derive_for!(@constitution_document)
       ComplianceFinding.refresh_for!(current_organization)
-      redirect_to @constitution_document, notice: "Constitution uploaded and clauses extracted."
+      redirect_to governance_rule_set_path(@governance_rule_set), notice: "Constitution uploaded, clauses extracted, and rules proposed for review."
     else
-      load_compliance_dashboard
-      render "compliance_findings/index", status: :unprocessable_entity
+      render_failure_for_invalid_create
     end
   rescue StandardError => error
     @constitution_document.errors.add(:base, error.message)
-    load_compliance_dashboard
-    render "compliance_findings/index", status: :unprocessable_entity
+    render_failure_for_invalid_create
   end
 
   def show
     @clauses = @constitution_document.constitution_clauses.includes(:clause_mappings).ordered
     @requirements = settings_resolver.enabled_compliance_requirements
     @latest_ai_runs = current_organization.ai_runs.where(context_type: "ConstitutionDocument", context_id: @constitution_document.id).latest.limit(5)
+    @governance_rule_sets = current_organization.governance_rule_sets.where(constitution_document: @constitution_document).latest.includes(:governance_rules)
   end
 
   def edit
@@ -30,7 +30,10 @@ class ConstitutionDocumentsController < ApplicationController
 
   def update
     if @constitution_document.update(constitution_document_params)
-      @constitution_document.extract_clauses! if constitution_document_params[:document].present?
+      if constitution_document_params[:document].present?
+        @constitution_document.extract_clauses!
+        GovernanceRuleSet.derive_for!(@constitution_document)
+      end
       ComplianceFinding.refresh_for!(current_organization)
       redirect_to @constitution_document, notice: "Constitution updated."
     else
@@ -43,8 +46,9 @@ class ConstitutionDocumentsController < ApplicationController
 
   def extract_clauses
     @constitution_document.extract_clauses!
+    GovernanceRuleSet.derive_for!(@constitution_document)
     ComplianceFinding.refresh_for!(current_organization)
-    redirect_to @constitution_document, notice: "Clauses extracted again."
+    redirect_to @constitution_document, notice: "Clauses extracted again and a fresh rule proposal was generated."
   end
 
   def refresh_findings
@@ -63,7 +67,9 @@ class ConstitutionDocumentsController < ApplicationController
 
     def load_compliance_dashboard
       @constitution_documents = current_organization.constitution_documents.includes(:constitution_clauses).reverse_chronologically
-      @current_constitution_document = current_organization.current_constitution_document
+      @active_constitution_document = current_organization.active_constitution_document
+      @latest_constitution_document = current_organization.latest_constitution_document
+      @pending_constitution_document = current_organization.pending_constitution_document
       @findings = current_organization.compliance_findings.includes(:compliance_requirement, :constitution_clause, compliance_action: :action_item).ordered
       @requirements = settings_resolver.enabled_compliance_requirements
       @frameworks = settings_resolver.enabled_compliance_frameworks.includes(:compliance_requirements)
@@ -74,5 +80,19 @@ class ConstitutionDocumentsController < ApplicationController
       @officer_compliance_gaps = current_organization.officer_appointments.compliance_incomplete.includes(:member, :role_definition).limit(5)
       @missing_registered_office = settings_resolver.missing_registered_office?
       @missing_contact_people = settings_resolver.missing_contact_people?
+    end
+
+    def render_failure_for_invalid_create
+      if params[:context] == "onboarding"
+        @organization = current_organization
+        @latest_constitution_document = current_organization.latest_constitution_document
+        @pending_constitution_document = current_organization.pending_constitution_document
+        @proposed_rule_set = current_organization.latest_proposed_governance_rule_set
+        @active_rule_set = current_organization.active_governance_rule_set
+        render "onboardings/show", status: :unprocessable_entity
+      else
+        load_compliance_dashboard
+        render "compliance_findings/index", status: :unprocessable_entity
+      end
     end
 end

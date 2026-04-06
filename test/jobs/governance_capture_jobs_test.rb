@@ -121,7 +121,9 @@ class GovernanceCaptureJobsTest < ActiveJob::TestCase
       circulated_at: Time.current
     )
 
-    assert_difference -> { Notification.count }, 1 do
+    expected_notifications = organizations(:harbour).governance_notification_recipients.count
+
+    assert_difference -> { Notification.count }, expected_notifications do
       MinuteApprovalReminderJob.perform_now(organizations(:harbour).id, minute_record.id)
     end
 

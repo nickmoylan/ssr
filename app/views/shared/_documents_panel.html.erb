@@ -1,4 +1,4 @@
-<% linked_documents = linkable.document_links.latest.includes(document: [ :document_type, :document_category, current_version: { file_attachment: :blob } ]) %>
+<% linked_documents = linkable.document_links.latest.includes(document: [ :document_type, :document_category, current_version: { file_attachment: :blob } ]).select { |document_link| document_link.document.visible_to?(current_member) } %>
 <% available_documents = current_organization.documents.preloaded.latest.reject { |document| !document.visible_to?(current_member) || linked_documents.any? { |link| link.document_id == document.id } } %>
 
 <section class="app-card">

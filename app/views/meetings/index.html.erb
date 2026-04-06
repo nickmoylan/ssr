@@ -5,7 +5,7 @@
   title: "Meetings",
   description: "Track AGM and committee meeting context, then hang decisions and actions directly off the right meeting.",
   icon: :calendar,
-  actions: link_to("Schedule meeting", new_meeting_path, class: "btn-primary") %>
+  actions: (link_to("Schedule meeting", new_meeting_path, class: "btn-primary") if can_create_meeting?) %>
 
 <% if @meetings.any? %>
   <div class="table-shell">
@@ -80,5 +80,5 @@
     eyebrow: "Meetings",
     title: "Create the first governance meeting",
     description: "Meeting records give decisions and follow-up actions a reliable home in the governance history.",
-    action: link_to("Schedule meeting", new_meeting_path, class: "btn-primary") %>
+    action: (link_to("Schedule meeting", new_meeting_path, class: "btn-primary") if can_create_meeting?) %>
 <% end %>

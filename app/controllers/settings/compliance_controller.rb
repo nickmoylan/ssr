@@ -3,7 +3,9 @@ module Settings
     def show
       @compliance_setting = settings_record(:compliance_setting)
       @frameworks = settings_resolver.enabled_compliance_frameworks.includes(:compliance_requirements)
-      @current_constitution_document = current_organization.current_constitution_document
+      @active_constitution_document = current_organization.active_constitution_document
+      @latest_constitution_document = current_organization.latest_constitution_document
+      @pending_constitution_document = current_organization.pending_constitution_document
       @gap_count = current_organization.compliance_findings.where(status: "gap").count
       @governance_review_due = settings_resolver.governance_review_due?
       @governance_review_warning = settings_resolver.governance_review_warning?
@@ -17,7 +19,9 @@ module Settings
         redirect_to settings_compliance_path, notice: "Compliance defaults updated."
       else
         @frameworks = settings_resolver.enabled_compliance_frameworks.includes(:compliance_requirements)
-        @current_constitution_document = current_organization.current_constitution_document
+        @active_constitution_document = current_organization.active_constitution_document
+        @latest_constitution_document = current_organization.latest_constitution_document
+        @pending_constitution_document = current_organization.pending_constitution_document
         @gap_count = current_organization.compliance_findings.where(status: "gap").count
         @governance_review_due = settings_resolver.governance_review_due?
         @governance_review_warning = settings_resolver.governance_review_warning?
